@@ -197,66 +197,66 @@ class FinancialAnalyticsCenter extends StatelessWidget {
             );
           },
         ),
-        const SizedBox(height: 18),
+        const SizedBox(height: 12),
 
         if (isDesktopLayout) ...[
-          // Row 1: ~67% Income vs Outflow | ~33% Category Spend Breakdown
+          // Paired masonry columns for Trends (left) & Breakdowns/Budgets (right)
+          // Eliminates uneven row whitespace below Chart 1 when Chart 2 is taller.
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(flex: 67, child: chart1),
-              const SizedBox(width: 20),
-              Expanded(flex: 33, child: chart2),
+              Expanded(
+                flex: 64,
+                child: Column(
+                  children: [chart1, const SizedBox(height: 12), chart3],
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                flex: 36,
+                child: Column(
+                  children: [chart2, const SizedBox(height: 12), chart4],
+                ),
+              ),
             ],
           ),
-          const SizedBox(height: 20),
-
-          // Row 2: ~62% Cash Flow Trend | ~38% Budget vs Actual
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(flex: 62, child: chart3),
-              const SizedBox(width: 20),
-              Expanded(flex: 38, child: chart4),
-            ],
-          ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 12),
 
           // Row 3: 55% Daily Spending Heatmap | 45% Savings Progress
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(flex: 55, child: chart5),
-              const SizedBox(width: 20),
+              const SizedBox(width: 12),
               Expanded(flex: 45, child: chart6),
             ],
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 12),
 
           // Row 4: Account Balance Distribution | Recurring Commitments
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(flex: 48, child: chart7),
-              const SizedBox(width: 20),
+              const SizedBox(width: 12),
               Expanded(flex: 52, child: chart8),
             ],
           ),
         ] else ...[
           chart1,
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
           chart2,
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
           chart3,
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
           chart4,
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
           chart5,
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
           chart6,
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
           chart7,
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
           chart8,
         ],
       ],
@@ -299,8 +299,9 @@ class _TimeframeToggle extends StatelessWidget {
               duration: const Duration(milliseconds: 160),
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
               decoration: BoxDecoration(
-                color:
-                    isSelected ? DashboardTheme.deepNavy : Colors.transparent,
+                color: isSelected
+                    ? DashboardTheme.deepNavy
+                    : Colors.transparent,
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Text(
@@ -308,8 +309,9 @@ class _TimeframeToggle extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
-                  color:
-                      isSelected ? Colors.white : DashboardTheme.textSecondary,
+                  color: isSelected
+                      ? Colors.white
+                      : DashboardTheme.textSecondary,
                 ),
               ),
             ),
@@ -364,7 +366,7 @@ class _ChartCardShellState extends State<_ChartCardShell> {
       onExit: (_) => setState(() => _hovered = false),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
-        padding: EdgeInsets.all(widget.isCompact ? 16 : 22),
+        padding: EdgeInsets.all(widget.isCompact ? 14 : 18),
         decoration: DashboardTheme.slateCardDecoration(isHovered: _hovered),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -428,7 +430,7 @@ class _ChartCardShellState extends State<_ChartCardShell> {
                 );
               },
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
             if (widget.isLoading)
               const _ChartSkeletonPlaceholder()
             else if (widget.errorMessage != null)
@@ -530,10 +532,7 @@ class _ChartStatusPlaceholder extends StatelessWidget {
             textAlign: TextAlign.center,
             style: DashboardTheme.subtitle,
           ),
-          if (action != null) ...[
-            const SizedBox(height: 14),
-            action!,
-          ],
+          if (action != null) ...[const SizedBox(height: 14), action!],
         ],
       ),
     );
@@ -543,22 +542,54 @@ class _ChartStatusPlaceholder extends StatelessWidget {
 class _LegendDot extends StatelessWidget {
   final Color color;
   final String label;
+  final bool isLine;
 
-  const _LegendDot({required this.color, required this.label});
+  const _LegendDot({
+    required this.color,
+    required this.label,
+    this.isLine = false,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
-          width: 9,
-          height: 9,
-          decoration: BoxDecoration(
-            color: color,
-            borderRadius: BorderRadius.circular(3),
+        if (isLine)
+          SizedBox(
+            width: 16,
+            height: 10,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                Container(
+                  height: 2.5,
+                  decoration: BoxDecoration(
+                    color: color,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+                Container(
+                  width: 6.5,
+                  height: 6.5,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: color, width: 2),
+                  ),
+                ),
+              ],
+            ),
+          )
+        else
+          Container(
+            width: 9,
+            height: 9,
+            decoration: BoxDecoration(
+              color: color,
+              borderRadius: BorderRadius.circular(3),
+            ),
           ),
-        ),
         const SizedBox(width: 5.5),
         Text(
           label,
@@ -573,8 +604,108 @@ class _LegendDot extends StatelessWidget {
   }
 }
 
+void _drawDashedLine(
+  Canvas canvas,
+  Offset start,
+  Offset end,
+  Paint paint, {
+  double dash = 4.0,
+  double gap = 4.0,
+}) {
+  final delta = end - start;
+  final distance = delta.distance;
+  if (distance <= 0) return;
+  final unit = delta / distance;
+  double drawn = 0.0;
+  while (drawn < distance) {
+    final segEnd = math.min(drawn + dash, distance);
+    canvas.drawLine(start + unit * drawn, start + unit * segEnd, paint);
+    drawn += dash + gap;
+  }
+}
+
+/// Builds a smooth horizontal-tangent S-curve path clamped to [minY, maxY]
+/// so sharp month-to-month jumps (e.g. ₹0 to ₹42,500 back to ₹0) never
+/// overshoot below ₹0 or above maxY.
+Path _buildBoundedSplinePath(
+  List<Offset> points, {
+  required double minY,
+  required double maxY,
+}) {
+  final path = Path();
+  if (points.isEmpty) return path;
+
+  final firstY = points.first.dy.clamp(minY, maxY);
+  path.moveTo(points.first.dx, firstY);
+
+  for (int i = 0; i < points.length - 1; i++) {
+    final p0 = points[i];
+    final p1 = points[i + 1];
+    final y0 = p0.dy.clamp(minY, maxY);
+    final y1 = p1.dy.clamp(minY, maxY);
+    final midX = (p0.dx + p1.dx) / 2.0;
+    path.cubicTo(midX, y0, midX, y1, p1.dx, y1);
+  }
+  return path;
+}
+
+Path _buildBoundedAreaPath(
+  List<Offset> points, {
+  required double baselineY,
+  required double minY,
+  required double maxY,
+}) {
+  if (points.isEmpty) return Path();
+  final spline = _buildBoundedSplinePath(points, minY: minY, maxY: maxY);
+  spline
+    ..lineTo(points.last.dx, baselineY)
+    ..lineTo(points.first.dx, baselineY)
+    ..close();
+  return spline;
+}
+
+void _drawSplineNode(
+  Canvas canvas,
+  Offset center, {
+  required Color accent,
+  required bool isActive,
+  required bool isZeroValue,
+  double baseRadius = 3.6,
+}) {
+  if (isZeroValue && !isActive) {
+    // Confirmed ₹0 subtle hollow marker
+    canvas.drawCircle(center, 3.0, Paint()..color = Colors.white);
+    canvas.drawCircle(
+      center,
+      3.0,
+      Paint()
+        ..color = accent.withValues(alpha: 0.45)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.6,
+    );
+    return;
+  }
+
+  final haloRadius = isActive ? baseRadius + 5.5 : baseRadius + 3.2;
+  canvas.drawCircle(
+    center,
+    haloRadius,
+    Paint()..color = accent.withValues(alpha: isActive ? 0.24 : 0.14),
+  );
+  canvas.drawCircle(
+    center,
+    isActive ? baseRadius + 1.4 : baseRadius,
+    Paint()..color = accent,
+  );
+  canvas.drawCircle(
+    center,
+    isActive ? 2.6 : 1.9,
+    Paint()..color = Colors.white,
+  );
+}
+
 // -----------------------------------------------------------------------------
-// CHART 1: Monthly Inflow vs Outflow (Primary Grouped Column Chart)
+// CHART 1: Monthly Inflow vs Outflow (Creative Dual-Spline Area Line Chart)
 // -----------------------------------------------------------------------------
 
 class _IncomeVsExpenseChartCard extends StatefulWidget {
@@ -606,15 +737,15 @@ class _IncomeVsExpenseChartCardState extends State<_IncomeVsExpenseChartCard> {
 
   @override
   Widget build(BuildContext context) {
-    final hasAnyData =
-        widget.series.any((b) => b.income > 0 || b.expense > 0);
+    final hasAnyData = widget.series.any((b) => b.income > 0 || b.expense > 0);
     final maxValue = widget.series.fold<double>(
       0.0,
       (prev, b) => math.max(prev, math.max(b.income, b.expense)),
     );
     final niceMax = maxValue <= 0 ? 1000.0 : _niceCeiling(maxValue);
 
-    final activeBucket = (_activeIndex != null &&
+    final activeBucket =
+        (_activeIndex != null &&
             _activeIndex! >= 0 &&
             _activeIndex! < widget.series.length)
         ? widget.series[_activeIndex!]
@@ -624,7 +755,7 @@ class _IncomeVsExpenseChartCardState extends State<_IncomeVsExpenseChartCard> {
       title: 'Monthly Inflow vs Outflow',
       subtitle:
           '${widget.periodRangeLabel} · ${widget.activeMonthsCount} active month(s) with confirmed entries; other months ₹0',
-      icon: LucideIcons.barChart2,
+      icon: LucideIcons.trendingUp,
       iconColor: DashboardTheme.primaryEmerald,
       iconBgColor: DashboardTheme.mint,
       isCompact: widget.isCompact,
@@ -633,13 +764,21 @@ class _IncomeVsExpenseChartCardState extends State<_IncomeVsExpenseChartCard> {
       trailing: const Wrap(
         spacing: 12,
         children: [
-          _LegendDot(color: DashboardTheme.primaryEmerald, label: 'Inflow'),
-          _LegendDot(color: DashboardTheme.coral, label: 'Outflow'),
+          _LegendDot(
+            color: DashboardTheme.primaryEmerald,
+            label: 'Inflow',
+            isLine: true,
+          ),
+          _LegendDot(
+            color: DashboardTheme.coral,
+            label: 'Outflow',
+            isLine: true,
+          ),
         ],
       ),
       child: !hasAnyData
           ? const _ChartStatusPlaceholder(
-              icon: LucideIcons.barChart2,
+              icon: LucideIcons.trendingUp,
               iconColor: DashboardTheme.primaryEmerald,
               bgColor: DashboardTheme.mint,
               title: 'No monthly transaction history in this window',
@@ -651,7 +790,7 @@ class _IncomeVsExpenseChartCardState extends State<_IncomeVsExpenseChartCard> {
               children: [
                 if (activeBucket != null)
                   Container(
-                    margin: const EdgeInsets.only(bottom: 12),
+                    margin: const EdgeInsets.only(bottom: 10),
                     padding: const EdgeInsets.symmetric(
                       horizontal: 12,
                       vertical: 8,
@@ -701,29 +840,34 @@ class _IncomeVsExpenseChartCardState extends State<_IncomeVsExpenseChartCard> {
                     ),
                   ),
                 SizedBox(
-                  height: 220,
+                  height: 204,
                   child: Row(
                     children: [
                       SizedBox(
                         width: 50,
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            formatCompactInr(niceMax),
-                            formatCompactInr(niceMax * 0.5),
-                            '₹0',
-                          ]
-                              .map(
-                                (lbl) => Text(
-                                  lbl,
-                                  style: DashboardTheme.axisLabel.copyWith(
-                                    fontSize: 10.5,
-                                    color: DashboardTheme.textMuted,
-                                  ),
-                                ),
-                              )
-                              .toList(),
+                        child: Padding(
+                          padding: const EdgeInsets.only(top: 6, bottom: 2),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children:
+                                [
+                                      formatCompactInr(niceMax),
+                                      formatCompactInr(niceMax * 0.5),
+                                      '₹0',
+                                    ]
+                                    .map(
+                                      (lbl) => Text(
+                                        lbl,
+                                        style: DashboardTheme.axisLabel
+                                            .copyWith(
+                                              fontSize: 10.5,
+                                              color: DashboardTheme.textMuted,
+                                            ),
+                                      ),
+                                    )
+                                    .toList(),
+                          ),
                         ),
                       ),
                       const SizedBox(width: 10),
@@ -743,8 +887,8 @@ class _IncomeVsExpenseChartCardState extends State<_IncomeVsExpenseChartCard> {
                                   constraints.maxWidth,
                                 ),
                                 child: CustomPaint(
-                                  size: Size(constraints.maxWidth, 220),
-                                  painter: _GroupedBarPainter(
+                                  size: Size(constraints.maxWidth, 204),
+                                  painter: _InflowOutflowSplinePainter(
                                     series: widget.series,
                                     maxY: niceMax,
                                     activeIndex: _activeIndex,
@@ -758,7 +902,7 @@ class _IncomeVsExpenseChartCardState extends State<_IncomeVsExpenseChartCard> {
                     ],
                   ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 6),
                 Padding(
                   padding: const EdgeInsets.only(left: 60),
                   child: Row(
@@ -766,7 +910,8 @@ class _IncomeVsExpenseChartCardState extends State<_IncomeVsExpenseChartCard> {
                     children: widget.series.asMap().entries.map((entry) {
                       final dense =
                           widget.isCompact || widget.series.length > 6;
-                      final showLabel = !dense ||
+                      final showLabel =
+                          !dense ||
                           entry.key % 2 == 0 ||
                           entry.key == widget.series.length - 1;
                       final isActive = _activeIndex == entry.key;
@@ -778,8 +923,9 @@ class _IncomeVsExpenseChartCardState extends State<_IncomeVsExpenseChartCard> {
                           textAlign: TextAlign.center,
                           style: DashboardTheme.axisLabel.copyWith(
                             fontSize: 10.5,
-                            fontWeight:
-                                isActive ? FontWeight.w700 : FontWeight.w500,
+                            fontWeight: isActive
+                                ? FontWeight.w700
+                                : FontWeight.w500,
                             color: isActive
                                 ? DashboardTheme.deepNavy
                                 : DashboardTheme.textSecondary,
@@ -796,21 +942,22 @@ class _IncomeVsExpenseChartCardState extends State<_IncomeVsExpenseChartCard> {
 
   void _updateHovered(double dx, double width) {
     if (widget.series.isEmpty || width <= 0) return;
-    final idx = ((dx / width) * widget.series.length)
-        .floor()
-        .clamp(0, widget.series.length - 1);
+    final idx = ((dx / width) * widget.series.length).floor().clamp(
+      0,
+      widget.series.length - 1,
+    );
     if (_activeIndex != idx) {
       setState(() => _activeIndex = idx);
     }
   }
 }
 
-class _GroupedBarPainter extends CustomPainter {
+class _InflowOutflowSplinePainter extends CustomPainter {
   final List<MonthlyCashFlowBucket> series;
   final double maxY;
   final int? activeIndex;
 
-  _GroupedBarPainter({
+  _InflowOutflowSplinePainter({
     required this.series,
     required this.maxY,
     this.activeIndex,
@@ -820,116 +967,202 @@ class _GroupedBarPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     if (series.isEmpty || maxY <= 0) return;
 
-    // Minimal mid guide + strong zero baseline
-    canvas.drawLine(
-      Offset(0, size.height * 0.5),
-      Offset(size.width, size.height * 0.5),
-      Paint()
-        ..color = DashboardTheme.border.withValues(alpha: 0.65)
-        ..strokeWidth = 1,
+    const topPad = 12.0;
+    const bottomPad = 6.0;
+    final baselineY = size.height - bottomPad;
+    final plotHeight = math.max(1.0, baselineY - topPad);
+
+    // Subtle dashed upper/mid guides + crisp ₹0 baseline
+    final guidePaint = Paint()
+      ..color = DashboardTheme.border.withValues(alpha: 0.75)
+      ..strokeWidth = 1;
+    _drawDashedLine(
+      canvas,
+      Offset(0, topPad),
+      Offset(size.width, topPad),
+      guidePaint,
+      dash: 4,
+      gap: 5,
+    );
+    _drawDashedLine(
+      canvas,
+      Offset(0, topPad + plotHeight * 0.5),
+      Offset(size.width, topPad + plotHeight * 0.5),
+      guidePaint,
+      dash: 4,
+      gap: 5,
     );
     canvas.drawLine(
-      Offset(0, size.height),
-      Offset(size.width, size.height),
+      Offset(0, baselineY),
+      Offset(size.width, baselineY),
       Paint()
-        ..color = DashboardTheme.textMuted.withValues(alpha: 0.65)
+        ..color = DashboardTheme.textMuted.withValues(alpha: 0.7)
         ..strokeWidth = 1.4,
     );
 
     final slotWidth = size.width / series.length;
-    final barWidth = math.min(24.0, slotWidth * 0.34).clamp(6.0, 24.0);
-    const barGap = 5.0;
+    final inflowPoints = <Offset>[];
+    final outflowPoints = <Offset>[];
 
     for (int i = 0; i < series.length; i++) {
       final bucket = series[i];
-      final centerX = slotWidth * i + slotWidth / 2;
+      final x = slotWidth * i + slotWidth / 2;
 
-      if (activeIndex == i) {
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(
-            Rect.fromLTWH(slotWidth * i + 2, 0, slotWidth - 4, size.height),
-            const Radius.circular(10),
+      // Subtle vertical month grid hairline
+      _drawDashedLine(
+        canvas,
+        Offset(x, topPad),
+        Offset(x, baselineY),
+        Paint()
+          ..color = DashboardTheme.border.withValues(alpha: 0.35)
+          ..strokeWidth = 1,
+        dash: 3,
+        gap: 5,
+      );
+
+      final incRatio = (bucket.income / maxY).clamp(0.0, 1.0);
+      final expRatio = (bucket.expense / maxY).clamp(0.0, 1.0);
+
+      inflowPoints.add(Offset(x, baselineY - incRatio * plotHeight));
+      outflowPoints.add(Offset(x, baselineY - expRatio * plotHeight));
+    }
+
+    // Active month highlight column + crosshair
+    if (activeIndex != null &&
+        activeIndex! >= 0 &&
+        activeIndex! < series.length) {
+      final activeX = slotWidth * activeIndex! + slotWidth / 2;
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(
+            slotWidth * activeIndex! + 2,
+            topPad - 4,
+            slotWidth - 4,
+            plotHeight + 4,
           ),
-          Paint()..color = DashboardTheme.elevatedSurface,
-        );
-      }
+          const Radius.circular(10),
+        ),
+        Paint()..color = DashboardTheme.elevatedSurface.withValues(alpha: 0.85),
+      );
+      _drawDashedLine(
+        canvas,
+        Offset(activeX, topPad),
+        Offset(activeX, baselineY),
+        Paint()
+          ..color = DashboardTheme.deepNavy.withValues(alpha: 0.35)
+          ..strokeWidth = 1.2,
+        dash: 4,
+        gap: 3,
+      );
+    }
 
-      final incHeight =
-          ((bucket.income / maxY) * size.height).clamp(0.0, size.height);
-      final expHeight =
-          ((bucket.expense / maxY) * size.height).clamp(0.0, size.height);
+    // 1. Outflow area ribbon & spline (layered behind Inflow)
+    final hasOutflow = series.any((b) => b.expense > 0);
+    if (hasOutflow && outflowPoints.length > 1) {
+      final outflowArea = _buildBoundedAreaPath(
+        outflowPoints,
+        baselineY: baselineY,
+        minY: topPad,
+        maxY: baselineY,
+      );
+      canvas.drawPath(
+        outflowArea,
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              DashboardTheme.coral.withValues(alpha: 0.22),
+              DashboardTheme.coral.withValues(alpha: 0.01),
+            ],
+          ).createShader(Rect.fromLTWH(0, topPad, size.width, plotHeight)),
+      );
+    }
 
-      if (incHeight > 0) {
-        final incRect = Rect.fromLTWH(
-          centerX - barWidth - barGap / 2,
-          size.height - incHeight,
-          barWidth,
-          incHeight,
-        );
-        canvas.drawRRect(
-          RRect.fromRectAndCorners(
-            incRect,
-            topLeft: const Radius.circular(6),
-            topRight: const Radius.circular(6),
-          ),
-          Paint()
-            ..shader = const LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [
-                DashboardTheme.brightGreen,
-                DashboardTheme.primaryEmerald,
-              ],
-            ).createShader(incRect),
-        );
-      } else {
-        // Confirmed ₹0 subtle baseline tick
-        canvas.drawLine(
-          Offset(centerX - barWidth - barGap / 2, size.height - 2),
-          Offset(centerX - barGap / 2, size.height - 2),
-          Paint()
-            ..color = DashboardTheme.border
-            ..strokeWidth = 2,
-        );
-      }
+    if (outflowPoints.length > 1) {
+      final outflowStroke = _buildBoundedSplinePath(
+        outflowPoints,
+        minY: topPad,
+        maxY: baselineY,
+      );
+      canvas.drawPath(
+        outflowStroke,
+        Paint()
+          ..shader = const LinearGradient(
+            colors: [Color(0xFFF87171), DashboardTheme.coral],
+          ).createShader(Rect.fromLTWH(0, topPad, size.width, plotHeight))
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.6
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round,
+      );
+    }
 
-      if (expHeight > 0) {
-        final expRect = Rect.fromLTWH(
-          centerX + barGap / 2,
-          size.height - expHeight,
-          barWidth,
-          expHeight,
-        );
-        canvas.drawRRect(
-          RRect.fromRectAndCorners(
-            expRect,
-            topLeft: const Radius.circular(6),
-            topRight: const Radius.circular(6),
-          ),
-          Paint()
-            ..shader = const LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [
-                Color(0xFFF87171),
-                DashboardTheme.coral,
-              ],
-            ).createShader(expRect),
-        );
-      } else {
-        canvas.drawLine(
-          Offset(centerX + barGap / 2, size.height - 2),
-          Offset(centerX + barGap / 2 + barWidth, size.height - 2),
-          Paint()
-            ..color = DashboardTheme.border
-            ..strokeWidth = 2,
-        );
-      }
+    // 2. Inflow area ribbon & spline
+    final hasInflow = series.any((b) => b.income > 0);
+    if (hasInflow && inflowPoints.length > 1) {
+      final inflowArea = _buildBoundedAreaPath(
+        inflowPoints,
+        baselineY: baselineY,
+        minY: topPad,
+        maxY: baselineY,
+      );
+      canvas.drawPath(
+        inflowArea,
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              DashboardTheme.brightGreen.withValues(alpha: 0.24),
+              DashboardTheme.primaryEmerald.withValues(alpha: 0.01),
+            ],
+          ).createShader(Rect.fromLTWH(0, topPad, size.width, plotHeight)),
+      );
+    }
+
+    if (inflowPoints.length > 1) {
+      final inflowStroke = _buildBoundedSplinePath(
+        inflowPoints,
+        minY: topPad,
+        maxY: baselineY,
+      );
+      canvas.drawPath(
+        inflowStroke,
+        Paint()
+          ..shader = const LinearGradient(
+            colors: [DashboardTheme.primaryEmerald, DashboardTheme.brightGreen],
+          ).createShader(Rect.fromLTWH(0, topPad, size.width, plotHeight))
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.6
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round,
+      );
+    }
+
+    // 3. Draw crisp vertex markers for each month
+    for (int i = 0; i < series.length; i++) {
+      final bucket = series[i];
+      final isActive = activeIndex == i;
+      _drawSplineNode(
+        canvas,
+        outflowPoints[i],
+        accent: DashboardTheme.coral,
+        isActive: isActive,
+        isZeroValue: bucket.expense <= 0,
+      );
+      _drawSplineNode(
+        canvas,
+        inflowPoints[i],
+        accent: DashboardTheme.primaryEmerald,
+        isActive: isActive,
+        isZeroValue: bucket.income <= 0,
+      );
     }
   }
 
   @override
-  bool shouldRepaint(covariant _GroupedBarPainter oldDelegate) {
+  bool shouldRepaint(covariant _InflowOutflowSplinePainter oldDelegate) {
     return oldDelegate.series != series ||
         oldDelegate.maxY != maxY ||
         oldDelegate.activeIndex != activeIndex;
@@ -968,7 +1201,8 @@ class _ExpenseBreakdownChartCardState
 
   @override
   Widget build(BuildContext context) {
-    final activeSlice = (_selectedIndex != null &&
+    final activeSlice =
+        (_selectedIndex != null &&
             _selectedIndex! >= 0 &&
             _selectedIndex! < widget.slices.length)
         ? widget.slices[_selectedIndex!]
@@ -995,14 +1229,14 @@ class _ExpenseBreakdownChartCardState
           : Column(
               children: [
                 SizedBox(
-                  height: 176,
+                  height: 158,
                   child: Center(
                     child: Stack(
                       alignment: Alignment.center,
                       children: [
                         SizedBox(
-                          width: 162,
-                          height: 162,
+                          width: 148,
+                          height: 148,
                           child: CustomPaint(
                             painter: _DoughnutPainter(
                               slices: widget.slices,
@@ -1057,7 +1291,7 @@ class _ExpenseBreakdownChartCardState
                     ),
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 8),
                 ...widget.slices.asMap().entries.map((entry) {
                   final idx = entry.key;
                   final slice = entry.value;
@@ -1071,9 +1305,9 @@ class _ExpenseBreakdownChartCardState
                       duration: const Duration(milliseconds: 140),
                       padding: const EdgeInsets.symmetric(
                         horizontal: 10,
-                        vertical: 7.5,
+                        vertical: 5.5,
                       ),
-                      margin: const EdgeInsets.only(bottom: 4),
+                      margin: const EdgeInsets.only(bottom: 2),
                       decoration: BoxDecoration(
                         color: isSelected
                             ? DashboardTheme.mint
@@ -1183,7 +1417,7 @@ class _DoughnutPainter extends CustomPainter {
 }
 
 // -----------------------------------------------------------------------------
-// CHART 3: Monthly Cash Flow Trend (Zero-Centred Diverging Bar Chart)
+// CHART 3: Monthly Cash Flow Trend (Zero-Centred Split-Gradient Wave Line Chart)
 // -----------------------------------------------------------------------------
 
 class _CashFlowDivergingChartCard extends StatefulWidget {
@@ -1214,8 +1448,7 @@ class _CashFlowDivergingChartCardState
 
   @override
   Widget build(BuildContext context) {
-    final hasAnyData =
-        widget.series.any((b) => b.income > 0 || b.expense > 0);
+    final hasAnyData = widget.series.any((b) => b.income > 0 || b.expense > 0);
 
     double maxAbsFlow = 0.0;
     for (final b in widget.series) {
@@ -1223,7 +1456,8 @@ class _CashFlowDivergingChartCardState
     }
     final bound = maxAbsFlow <= 0 ? 1000.0 : _niceCeiling(maxAbsFlow);
 
-    final activeBucket = (_activeIdx != null &&
+    final activeBucket =
+        (_activeIdx != null &&
             _activeIdx! >= 0 &&
             _activeIdx! < widget.series.length)
         ? widget.series[_activeIdx!]
@@ -1243,8 +1477,16 @@ class _CashFlowDivergingChartCardState
       trailing: const Wrap(
         spacing: 12,
         children: [
-          _LegendDot(color: DashboardTheme.primaryEmerald, label: 'Positive'),
-          _LegendDot(color: DashboardTheme.coral, label: 'Negative'),
+          _LegendDot(
+            color: DashboardTheme.primaryEmerald,
+            label: 'Positive',
+            isLine: true,
+          ),
+          _LegendDot(
+            color: DashboardTheme.coral,
+            label: 'Negative',
+            isLine: true,
+          ),
         ],
       ),
       child: !hasAnyData
@@ -1303,29 +1545,34 @@ class _CashFlowDivergingChartCardState
                     ),
                   ),
                 SizedBox(
-                  height: 205,
+                  height: 192,
                   child: Row(
                     children: [
                       SizedBox(
                         width: 52,
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            '+${formatCompactInr(bound)}',
-                            '₹0',
-                            formatCompactInr(-bound),
-                          ]
-                              .map(
-                                (t) => Text(
-                                  t,
-                                  style: DashboardTheme.axisLabel.copyWith(
-                                    fontSize: 10.5,
-                                    color: DashboardTheme.textMuted,
-                                  ),
-                                ),
-                              )
-                              .toList(),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 4),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children:
+                                [
+                                      '+${formatCompactInr(bound)}',
+                                      '₹0',
+                                      formatCompactInr(-bound),
+                                    ]
+                                    .map(
+                                      (t) => Text(
+                                        t,
+                                        style: DashboardTheme.axisLabel
+                                            .copyWith(
+                                              fontSize: 10.5,
+                                              color: DashboardTheme.textMuted,
+                                            ),
+                                      ),
+                                    )
+                                    .toList(),
+                          ),
                         ),
                       ),
                       const SizedBox(width: 10),
@@ -1344,8 +1591,8 @@ class _CashFlowDivergingChartCardState
                                   constraints.maxWidth,
                                 ),
                                 child: CustomPaint(
-                                  size: Size(constraints.maxWidth, 205),
-                                  painter: _DivergingCashFlowPainter(
+                                  size: Size(constraints.maxWidth, 192),
+                                  painter: _CashFlowSplinePainter(
                                     series: widget.series,
                                     symmetricBound: bound,
                                     activeIndex: _activeIdx,
@@ -1359,7 +1606,7 @@ class _CashFlowDivergingChartCardState
                     ],
                   ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 6),
                 Padding(
                   padding: const EdgeInsets.only(left: 62),
                   child: Row(
@@ -1367,7 +1614,8 @@ class _CashFlowDivergingChartCardState
                     children: widget.series.asMap().entries.map((entry) {
                       final dense =
                           widget.isCompact || widget.series.length > 6;
-                      final showLabel = !dense ||
+                      final showLabel =
+                          !dense ||
                           entry.key % 2 == 0 ||
                           entry.key == widget.series.length - 1;
                       return Flexible(
@@ -1397,21 +1645,22 @@ class _CashFlowDivergingChartCardState
 
   void _updateIdx(double dx, double width) {
     if (widget.series.isEmpty || width <= 0) return;
-    final idx = ((dx / width) * widget.series.length)
-        .floor()
-        .clamp(0, widget.series.length - 1);
+    final idx = ((dx / width) * widget.series.length).floor().clamp(
+      0,
+      widget.series.length - 1,
+    );
     if (_activeIdx != idx) {
       setState(() => _activeIdx = idx);
     }
   }
 }
 
-class _DivergingCashFlowPainter extends CustomPainter {
+class _CashFlowSplinePainter extends CustomPainter {
   final List<MonthlyCashFlowBucket> series;
   final double symmetricBound;
   final int? activeIndex;
 
-  _DivergingCashFlowPainter({
+  _CashFlowSplinePainter({
     required this.series,
     required this.symmetricBound,
     this.activeIndex,
@@ -1421,22 +1670,57 @@ class _DivergingCashFlowPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     if (series.isEmpty || symmetricBound <= 0) return;
 
-    final zeroY = size.height / 2;
+    const topPad = 10.0;
+    const bottomPad = 10.0;
+    final bottomY = size.height - bottomPad;
+    final halfPlot = math.max(1.0, (bottomY - topPad) / 2.0);
+    final zeroY = topPad + halfPlot;
 
-    // Soft top/bottom rails + crisp zero axis
-    canvas.drawLine(
-      const Offset(0, 0),
-      Offset(size.width, 0),
+    // Subtle zone washes above (surplus) and below (deficit) the ₹0 horizon
+    canvas.drawRect(
+      Rect.fromLTRB(0, topPad, size.width, zeroY),
       Paint()
-        ..color = DashboardTheme.border.withValues(alpha: 0.55)
-        ..strokeWidth = 1,
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            DashboardTheme.mint.withValues(alpha: 0.25),
+            Colors.transparent,
+          ],
+        ).createShader(Rect.fromLTRB(0, topPad, size.width, zeroY)),
     );
-    canvas.drawLine(
-      Offset(0, size.height),
-      Offset(size.width, size.height),
+    canvas.drawRect(
+      Rect.fromLTRB(0, zeroY, size.width, bottomY),
       Paint()
-        ..color = DashboardTheme.border.withValues(alpha: 0.55)
-        ..strokeWidth = 1,
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Colors.transparent,
+            DashboardTheme.coral.withValues(alpha: 0.06),
+          ],
+        ).createShader(Rect.fromLTRB(0, zeroY, size.width, bottomY)),
+    );
+
+    // Dashed +bound / -bound rails + crisp ₹0 center axis
+    final railPaint = Paint()
+      ..color = DashboardTheme.border.withValues(alpha: 0.75)
+      ..strokeWidth = 1;
+    _drawDashedLine(
+      canvas,
+      Offset(0, topPad),
+      Offset(size.width, topPad),
+      railPaint,
+      dash: 4,
+      gap: 5,
+    );
+    _drawDashedLine(
+      canvas,
+      Offset(0, bottomY),
+      Offset(size.width, bottomY),
+      railPaint,
+      dash: 4,
+      gap: 5,
     );
     canvas.drawLine(
       Offset(0, zeroY),
@@ -1447,90 +1731,140 @@ class _DivergingCashFlowPainter extends CustomPainter {
     );
 
     final slotWidth = size.width / series.length;
-    final barWidth = math.min(30.0, slotWidth * 0.45).clamp(8.0, 30.0);
-
+    final points = <Offset>[];
     for (int i = 0; i < series.length; i++) {
-      final b = series[i];
-      final centerX = slotWidth * i + slotWidth / 2;
-      final net = b.netCashFlow;
+      final net = series[i].netCashFlow;
+      final x = slotWidth * i + slotWidth / 2;
 
-      if (activeIndex == i) {
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(
-            Rect.fromLTWH(slotWidth * i + 2, 0, slotWidth - 4, size.height),
-            const Radius.circular(10),
-          ),
-          Paint()..color = DashboardTheme.elevatedSurface,
-        );
-      }
+      _drawDashedLine(
+        canvas,
+        Offset(x, topPad),
+        Offset(x, bottomY),
+        Paint()
+          ..color = DashboardTheme.border.withValues(alpha: 0.35)
+          ..strokeWidth = 1,
+        dash: 3,
+        gap: 5,
+      );
 
-      if (net.abs() < 0.01) {
-        // Confirmed ₹0 month indicator at zero axis
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(
-            Rect.fromLTWH(centerX - barWidth / 2, zeroY - 2, barWidth, 4),
-            const Radius.circular(2),
-          ),
-          Paint()..color = DashboardTheme.border,
-        );
-        continue;
-      }
+      final normalized = (net / symmetricBound).clamp(-1.0, 1.0);
+      final y = zeroY - normalized * halfPlot;
+      points.add(Offset(x, y));
+    }
 
-      final barHeight = ((net.abs() / symmetricBound) * (size.height / 2))
-          .clamp(4.0, size.height / 2);
+    if (activeIndex != null &&
+        activeIndex! >= 0 &&
+        activeIndex! < series.length) {
+      final activeX = slotWidth * activeIndex! + slotWidth / 2;
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(
+            slotWidth * activeIndex! + 2,
+            topPad - 4,
+            slotWidth - 4,
+            (bottomY - topPad) + 8,
+          ),
+          const Radius.circular(10),
+        ),
+        Paint()..color = DashboardTheme.elevatedSurface.withValues(alpha: 0.8),
+      );
+      _drawDashedLine(
+        canvas,
+        Offset(activeX, topPad),
+        Offset(activeX, bottomY),
+        Paint()
+          ..color = DashboardTheme.deepNavy.withValues(alpha: 0.35)
+          ..strokeWidth = 1.2,
+        dash: 4,
+        gap: 3,
+      );
+    }
 
-      if (net > 0) {
-        final rect = Rect.fromLTWH(
-          centerX - barWidth / 2,
-          zeroY - barHeight,
-          barWidth,
-          barHeight,
-        );
-        canvas.drawRRect(
-          RRect.fromRectAndCorners(
-            rect,
-            topLeft: const Radius.circular(6),
-            topRight: const Radius.circular(6),
-          ),
-          Paint()
-            ..shader = const LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [
-                DashboardTheme.brightGreen,
-                DashboardTheme.primaryEmerald,
-              ],
-            ).createShader(rect),
-        );
-      } else {
-        final rect = Rect.fromLTWH(
-          centerX - barWidth / 2,
-          zeroY,
-          barWidth,
-          barHeight,
-        );
-        canvas.drawRRect(
-          RRect.fromRectAndCorners(
-            rect,
-            bottomLeft: const Radius.circular(6),
-            bottomRight: const Radius.circular(6),
-          ),
-          Paint()
-            ..shader = const LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [
-                Color(0xFFF87171),
-                DashboardTheme.danger,
-              ],
-            ).createShader(rect),
-        );
-      }
+    if (points.length > 1) {
+      final areaPath = _buildBoundedAreaPath(
+        points,
+        baselineY: zeroY,
+        minY: topPad,
+        maxY: bottomY,
+      );
+      final strokePath = _buildBoundedSplinePath(
+        points,
+        minY: topPad,
+        maxY: bottomY,
+      );
+
+      // Positive upper clip zone (Emerald above zeroY)
+      canvas.save();
+      canvas.clipRect(Rect.fromLTRB(0, 0, size.width, zeroY));
+      canvas.drawPath(
+        areaPath,
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              DashboardTheme.brightGreen.withValues(alpha: 0.28),
+              DashboardTheme.primaryEmerald.withValues(alpha: 0.03),
+            ],
+          ).createShader(Rect.fromLTRB(0, topPad, size.width, zeroY)),
+      );
+      canvas.drawPath(
+        strokePath,
+        Paint()
+          ..color = DashboardTheme.primaryEmerald
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.6
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round,
+      );
+      canvas.restore();
+
+      // Negative lower clip zone (Coral below zeroY)
+      canvas.save();
+      canvas.clipRect(Rect.fromLTRB(0, zeroY, size.width, size.height));
+      canvas.drawPath(
+        areaPath,
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              DashboardTheme.coral.withValues(alpha: 0.03),
+              DashboardTheme.danger.withValues(alpha: 0.28),
+            ],
+          ).createShader(Rect.fromLTRB(0, zeroY, size.width, bottomY)),
+      );
+      canvas.drawPath(
+        strokePath,
+        Paint()
+          ..color = DashboardTheme.danger
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.6
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round,
+      );
+      canvas.restore();
+    }
+
+    // Crisp sign-aware vertex markers
+    for (int i = 0; i < series.length; i++) {
+      final net = series[i].netCashFlow;
+      final isZero = net.abs() < 0.01;
+      final color = isZero
+          ? DashboardTheme.textSecondary
+          : (net > 0 ? DashboardTheme.primaryEmerald : DashboardTheme.danger);
+      _drawSplineNode(
+        canvas,
+        points[i],
+        accent: color,
+        isActive: activeIndex == i,
+        isZeroValue: isZero,
+      );
     }
   }
 
   @override
-  bool shouldRepaint(covariant _DivergingCashFlowPainter oldDelegate) {
+  bool shouldRepaint(covariant _CashFlowSplinePainter oldDelegate) {
     return oldDelegate.series != series ||
         oldDelegate.symmetricBound != symmetricBound ||
         oldDelegate.activeIndex != activeIndex;
@@ -1574,7 +1908,10 @@ class _BudgetVsActualChartCard extends StatelessWidget {
           : const Wrap(
               spacing: 10,
               children: [
-                _LegendDot(color: DashboardTheme.primaryEmerald, label: 'On Track'),
+                _LegendDot(
+                  color: DashboardTheme.primaryEmerald,
+                  label: 'On Track',
+                ),
                 _LegendDot(color: DashboardTheme.amber, label: 'Approaching'),
                 _LegendDot(color: DashboardTheme.danger, label: 'Over'),
               ],
@@ -1585,7 +1922,8 @@ class _BudgetVsActualChartCard extends StatelessWidget {
               iconColor: DashboardTheme.amber,
               bgColor: const Color(0xFFFFFBEB),
               title: 'No matching personal budgets available',
-              message: unavailableReason ??
+              message:
+                  unavailableReason ??
                   'Configure category budgets matching your personal expense categories to track actual utilization.',
               action: OutlinedButton.icon(
                 onPressed: onManageBudgets,
@@ -1768,11 +2106,14 @@ class _DailySpendingHeatmapCardState extends State<_DailySpendingHeatmapCard> {
     final activeIndex = months.isNotEmpty
         ? (months.length - 1 - _offsetFromEnd).clamp(0, months.length - 1)
         : 0;
-    final activeMonth =
-        months.isNotEmpty ? months[activeIndex] : widget.defaultMonth;
+    final activeMonth = months.isNotEmpty
+        ? months[activeIndex]
+        : widget.defaultMonth;
 
-    final daysInMonth =
-        DateUtils.getDaysInMonth(activeMonth.year, activeMonth.month);
+    final daysInMonth = DateUtils.getDaysInMonth(
+      activeMonth.year,
+      activeMonth.month,
+    );
     final firstWeekdayOffset = activeMonth.weekday - 1; // Mon=0..Sun=6
 
     double monthPeak = 0.0;
@@ -1789,8 +2130,9 @@ class _DailySpendingHeatmapCardState extends State<_DailySpendingHeatmapCard> {
     }
 
     final intensityRef = math.max(monthPeak, widget.maxDailySpendInWindow);
-    final selectedEntry =
-        _selectedDay != null ? widget.dailyMap[_selectedDay!] : null;
+    final selectedEntry = _selectedDay != null
+        ? widget.dailyMap[_selectedDay!]
+        : null;
 
     return _ChartCardShell(
       title: 'Daily Spending Heatmap',
@@ -1818,14 +2160,16 @@ class _DailySpendingHeatmapCardState extends State<_DailySpendingHeatmapCard> {
                   IconButton(
                     visualDensity: VisualDensity.compact,
                     padding: EdgeInsets.zero,
-                    constraints:
-                        const BoxConstraints(minWidth: 26, minHeight: 26),
+                    constraints: const BoxConstraints(
+                      minWidth: 26,
+                      minHeight: 26,
+                    ),
                     icon: const Icon(LucideIcons.chevronLeft, size: 15),
                     onPressed: activeIndex > 0
                         ? () => setState(() {
-                              _offsetFromEnd++;
-                              _selectedDay = null;
-                            })
+                            _offsetFromEnd++;
+                            _selectedDay = null;
+                          })
                         : null,
                   ),
                   Padding(
@@ -1842,14 +2186,16 @@ class _DailySpendingHeatmapCardState extends State<_DailySpendingHeatmapCard> {
                   IconButton(
                     visualDensity: VisualDensity.compact,
                     padding: EdgeInsets.zero,
-                    constraints:
-                        const BoxConstraints(minWidth: 26, minHeight: 26),
+                    constraints: const BoxConstraints(
+                      minWidth: 26,
+                      minHeight: 26,
+                    ),
                     icon: const Icon(LucideIcons.chevronRight, size: 15),
                     onPressed: activeIndex < months.length - 1
                         ? () => setState(() {
-                              _offsetFromEnd--;
-                              _selectedDay = null;
-                            })
+                            _offsetFromEnd--;
+                            _selectedDay = null;
+                          })
                         : null,
                   ),
                 ],
@@ -1868,31 +2214,32 @@ class _DailySpendingHeatmapCardState extends State<_DailySpendingHeatmapCard> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
-                  children: const [
-                    'Mon',
-                    'Tue',
-                    'Wed',
-                    'Thu',
-                    'Fri',
-                    'Sat',
-                    'Sun',
-                  ].asMap().entries.map((entry) {
-                    final isWeekend = entry.key >= 5;
-                    return Expanded(
-                      child: Center(
-                        child: Text(
-                          entry.value,
-                          style: TextStyle(
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w700,
-                            color: isWeekend
-                                ? DashboardTheme.primaryEmerald
-                                : DashboardTheme.textMuted,
+                  children:
+                      const [
+                        'Mon',
+                        'Tue',
+                        'Wed',
+                        'Thu',
+                        'Fri',
+                        'Sat',
+                        'Sun',
+                      ].asMap().entries.map((entry) {
+                        final isWeekend = entry.key >= 5;
+                        return Expanded(
+                          child: Center(
+                            child: Text(
+                              entry.value,
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w700,
+                                color: isWeekend
+                                    ? DashboardTheme.primaryEmerald
+                                    : DashboardTheme.textMuted,
+                              ),
+                            ),
                           ),
-                        ),
-                      ),
-                    );
-                  }).toList(),
+                        );
+                      }).toList(),
                 ),
                 const SizedBox(height: 8),
                 GridView.builder(
@@ -1910,14 +2257,18 @@ class _DailySpendingHeatmapCardState extends State<_DailySpendingHeatmapCard> {
                       return const SizedBox.shrink();
                     }
                     final day = index - firstWeekdayOffset + 1;
-                    final dateKey =
-                        DateTime(activeMonth.year, activeMonth.month, day);
+                    final dateKey = DateTime(
+                      activeMonth.year,
+                      activeMonth.month,
+                      day,
+                    );
                     final isWeekend = dateKey.weekday >= 6;
                     final entry = widget.dailyMap[dateKey];
                     final amount = entry?.amount ?? 0.0;
                     final isSelected = _selectedDay == dateKey;
-                    final ratio =
-                        intensityRef > 0 ? (amount / intensityRef) : 0.0;
+                    final ratio = intensityRef > 0
+                        ? (amount / intensityRef)
+                        : 0.0;
 
                     // 5 distinct emerald intensity levels (None, Low, Moderate, High, Very High)
                     final Color cellColor;
@@ -1956,7 +2307,9 @@ class _DailySpendingHeatmapCardState extends State<_DailySpendingHeatmapCard> {
                             border: Border.all(
                               color: isSelected
                                   ? DashboardTheme.deepNavy
-                                  : DashboardTheme.border.withValues(alpha: 0.7),
+                                  : DashboardTheme.border.withValues(
+                                      alpha: 0.7,
+                                    ),
                               width: isSelected ? 1.7 : 0.9,
                             ),
                           ),
@@ -2371,8 +2724,9 @@ class _RecurringExpensesCard extends StatelessWidget {
 
 double _niceCeiling(double val) {
   if (val <= 0) return 1000.0;
-  final magnitude =
-      math.pow(10, (math.log(val) / math.ln10).floor()).toDouble();
+  final magnitude = math
+      .pow(10, (math.log(val) / math.ln10).floor())
+      .toDouble();
   final residual = val / magnitude;
   if (residual <= 1.2) return 1.2 * magnitude;
   if (residual <= 2.0) return 2.0 * magnitude;
