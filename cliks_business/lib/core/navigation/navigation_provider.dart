@@ -1,11 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-enum AppModule {
-  books,
-  payments,
-  social,
-  profile,
-}
+enum AppModule { books, payments, social, profile }
 
 enum AppRoute {
   dashboard,
@@ -15,7 +10,7 @@ enum AppRoute {
   billing,
   simpleBilling,
   people,
-  accounting, 
+  accounting,
   expenses,
   income,
   gst,
@@ -87,6 +82,7 @@ enum AppRoute {
   gratitudeJournal,
   noSpendChallenge,
   cashFlowHeatmap,
+  financialSimulator,
   purchaseDetails,
   staffDetails,
   taxDeductions,
@@ -101,10 +97,7 @@ class NavigationState {
     this.currentRoute = AppRoute.dashboard,
   });
 
-  NavigationState copyWith({
-    AppModule? currentModule,
-    AppRoute? currentRoute,
-  }) {
+  NavigationState copyWith({AppModule? currentModule, AppRoute? currentRoute}) {
     return NavigationState(
       currentModule: currentModule ?? this.currentModule,
       currentRoute: currentRoute ?? this.currentRoute,
@@ -127,6 +120,7 @@ class NavigationNotifier extends StateNotifier<NavigationState> {
       case AppRoute.segregation:
       case AppRoute.planner:
       case AppRoute.cashFlowHeatmap:
+      case AppRoute.financialSimulator:
         module = AppModule.payments;
         break;
       case AppRoute.meetup:
@@ -142,7 +136,8 @@ class NavigationNotifier extends StateNotifier<NavigationState> {
         module = AppModule.profile;
         break;
       default:
-        if (route == AppRoute.referral && state.currentModule == AppModule.social) {
+        if (route == AppRoute.referral &&
+            state.currentModule == AppModule.social) {
           module = AppModule.social;
         } else {
           module = AppModule.books;
@@ -157,13 +152,13 @@ class NavigationNotifier extends StateNotifier<NavigationState> {
   }
 }
 
-final navigationProvider = StateNotifierProvider<NavigationNotifier, NavigationState>((ref) {
-  return NavigationNotifier();
-});
+final navigationProvider =
+    StateNotifierProvider<NavigationNotifier, NavigationState>((ref) {
+      return NavigationNotifier();
+    });
 
 /// Dedicated split-screen provider for mobile calculator view
 final mobileCalculatorSplitScreenProvider = StateProvider<bool>((ref) => false);
 
 /// Controls visibility of the FIN-PRO button in the top navigation bar (defaults to true)
 final finProTopButtonVisibleProvider = StateProvider<bool>((ref) => true);
-

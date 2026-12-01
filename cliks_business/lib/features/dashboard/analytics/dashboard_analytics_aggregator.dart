@@ -26,8 +26,9 @@ String formatInrCurrency(
   }
 
   final rounded = showDecimals ? absVal : absVal.roundToDouble();
-  final fixedStr =
-      showDecimals ? rounded.toStringAsFixed(2) : rounded.toInt().toString();
+  final fixedStr = showDecimals
+      ? rounded.toStringAsFixed(2)
+      : rounded.toInt().toString();
   final parts = fixedStr.split('.');
   final intPart = parts[0];
   final decPart = parts.length > 1 ? '.${parts[1]}' : '';
@@ -189,11 +190,7 @@ class ExpenseCategorySlice {
   });
 }
 
-enum BudgetHealthStatus {
-  onTrack,
-  approaching,
-  overBudget,
-}
+enum BudgetHealthStatus { onTrack, approaching, overBudget }
 
 class BudgetComparisonItem {
   final String categoryName;
@@ -243,12 +240,7 @@ class RecurringCategoryBreakdown {
   });
 }
 
-enum RecurringDueState {
-  upcoming,
-  dueToday,
-  overdue,
-  recordedDateOnly,
-}
+enum RecurringDueState { upcoming, dueToday, overdue, recordedDateOnly }
 
 class RecurringSubscriptionView {
   final String name;
@@ -377,14 +369,20 @@ class DashboardAnalyticsAggregator {
     DateTime? now,
   }) {
     final effectiveNow = (now ?? DateTime.now()).toLocal();
-    final today =
-        DateTime(effectiveNow.year, effectiveNow.month, effectiveNow.day);
+    final today = DateTime(
+      effectiveNow.year,
+      effectiveNow.month,
+      effectiveNow.day,
+    );
     final safeWindow = monthsWindow <= 0 ? 6 : monthsWindow;
 
     // Reporting window ALWAYS ends on current local month (e.g. Jul..Dec 2026 for Dec 1, 2026)
     final endMonthStart = DateTime(today.year, today.month, 1);
-    final startMonthStart =
-        DateTime(today.year, today.month - (safeWindow - 1), 1);
+    final startMonthStart = DateTime(
+      today.year,
+      today.month - (safeWindow - 1),
+      1,
+    );
     final endOfEndMonth = DateTime(
       endMonthStart.year,
       endMonthStart.month + 1,
@@ -471,10 +469,15 @@ class DashboardAnalyticsAggregator {
         }
 
         if (parsedDate != null) {
-          final dayKey =
-              DateTime(parsedDate.year, parsedDate.month, parsedDate.day);
-          final acc =
-              dailySpendPaiseAcc.putIfAbsent(dayKey, _MutableDailyPaiseAcc.new);
+          final dayKey = DateTime(
+            parsedDate.year,
+            parsedDate.month,
+            parsedDate.day,
+          );
+          final acc = dailySpendPaiseAcc.putIfAbsent(
+            dayKey,
+            _MutableDailyPaiseAcc.new,
+          );
           acc.paise += paise;
           acc.count += 1;
 
@@ -492,7 +495,11 @@ class DashboardAnalyticsAggregator {
     final windowMonths = <DateTime>[];
     final monthlySeries = <MonthlyCashFlowBucket>[];
     for (int offset = safeWindow - 1; offset >= 0; offset--) {
-      final mDate = DateTime(endMonthStart.year, endMonthStart.month - offset, 1);
+      final mDate = DateTime(
+        endMonthStart.year,
+        endMonthStart.month - offset,
+        1,
+      );
       windowMonths.add(mDate);
       if (hasIncome || hasExpenses) {
         monthlySeries.add(
@@ -523,7 +530,8 @@ class DashboardAnalyticsAggregator {
           amount: amt,
           percentage: pct,
           transactionCount: windowExpenseCategoryCount[entry.key] ?? 0,
-          color: DashboardTheme.chartPalette[i % DashboardTheme.chartPalette.length],
+          color: DashboardTheme
+              .chartPalette[i % DashboardTheme.chartPalette.length],
         ),
       );
     }
@@ -645,8 +653,10 @@ class DashboardAnalyticsAggregator {
         ),
       );
 
-      final catAcc =
-          recurringCatTotals.putIfAbsent(category, _MutableCategoryAcc.new);
+      final catAcc = recurringCatTotals.putIfAbsent(
+        category,
+        _MutableCategoryAcc.new,
+      );
       catAcc.total += monthlyEq;
       catAcc.count += 1;
     }
@@ -665,7 +675,8 @@ class DashboardAnalyticsAggregator {
           monthlyCost: entry.value.total,
           percentage: pct,
           count: entry.value.count,
-          color: DashboardTheme.chartPalette[i % DashboardTheme.chartPalette.length],
+          color: DashboardTheme
+              .chartPalette[i % DashboardTheme.chartPalette.length],
         ),
       );
     }
@@ -735,7 +746,8 @@ class DashboardAnalyticsAggregator {
       );
     }
 
-    final hasSupportedRule = lowerFreq.contains('month') ||
+    final hasSupportedRule =
+        lowerFreq.contains('month') ||
         lowerFreq.contains('week') ||
         lowerFreq.contains('quarter') ||
         lowerFreq.contains('year') ||
@@ -814,256 +826,4 @@ class _MutableDailyPaiseAcc {
 class _MutableCategoryAcc {
   double total = 0.0;
   int count = 0;
-}
-
-// -----------------------------------------------------------------------------
-// Read-Only What-If Financial Simulator Engine
-// -----------------------------------------------------------------------------
-
-enum SimulationPaymentMethod { cash, emi }
-
-class WhatIfSimulationInput {
-  final String purchaseName;
-  final double purchaseAmount;
-  final SimulationPaymentMethod paymentMethod;
-  final int emiTenureMonths;
-  final double annualInterestRate;
-  final double? availableLiquidBalance;
-  final double currentMonthlyIncome;
-  final double currentMonthlyCommitments;
-  final double plannedMonthlySavings;
-  final double emergencyReserve;
-  final double safeSpendingPercent;
-
-  const WhatIfSimulationInput({
-    required this.purchaseName,
-    required this.purchaseAmount,
-    required this.paymentMethod,
-    required this.emiTenureMonths,
-    required this.annualInterestRate,
-    required this.availableLiquidBalance,
-    required this.currentMonthlyIncome,
-    required this.currentMonthlyCommitments,
-    required this.plannedMonthlySavings,
-    required this.emergencyReserve,
-    this.safeSpendingPercent = 30.0,
-  });
-}
-
-class WhatIfSimulationResult {
-  final bool hasRequiredInputs;
-  final bool hasLiquidBalanceInput;
-  final double? beforeAvailableBalance;
-  final double? afterAvailableBalance;
-  final double? remainingSpendingCapacity;
-  final bool? exceedsSafeSpendingThreshold;
-  final bool? dipsIntoEmergencyReserve;
-  final double beforeMonthlyCommitments;
-  final double afterMonthlyCommitments;
-  final double? beforeMonthlySavingsCapacity;
-  final double? afterMonthlySavingsCapacity;
-  final double? monthlyEmi;
-  final double? totalRepayment;
-  final double? estimatedInterest;
-  final double? monthlyCashFlowAfterEmi;
-  final String goalImpactSummaryBefore;
-  final String goalImpactSummaryAfter;
-  final String tradeoffExplanation;
-
-  const WhatIfSimulationResult({
-    required this.hasRequiredInputs,
-    required this.hasLiquidBalanceInput,
-    required this.beforeAvailableBalance,
-    required this.afterAvailableBalance,
-    required this.remainingSpendingCapacity,
-    required this.exceedsSafeSpendingThreshold,
-    required this.dipsIntoEmergencyReserve,
-    required this.beforeMonthlyCommitments,
-    required this.afterMonthlyCommitments,
-    required this.beforeMonthlySavingsCapacity,
-    required this.afterMonthlySavingsCapacity,
-    required this.monthlyEmi,
-    required this.totalRepayment,
-    required this.estimatedInterest,
-    required this.monthlyCashFlowAfterEmi,
-    required this.goalImpactSummaryBefore,
-    required this.goalImpactSummaryAfter,
-    required this.tradeoffExplanation,
-  });
-}
-
-class WhatIfSimulatorEngine {
-  WhatIfSimulatorEngine._();
-
-  static WhatIfSimulationResult evaluate(WhatIfSimulationInput input) {
-    final amount = math.max(0.0, input.purchaseAmount);
-    final liquid = input.availableLiquidBalance;
-    final hasLiquid = liquid != null;
-    final reserve = math.max(0.0, input.emergencyReserve);
-    final beforeCommitments = math.max(0.0, input.currentMonthlyCommitments);
-    final plannedSavings = math.max(0.0, input.plannedMonthlySavings);
-    final hasCashFlowBaseline =
-        input.currentMonthlyIncome > 0 || beforeCommitments > 0;
-    final beforeSavingsCap =
-        hasCashFlowBaseline ? input.currentMonthlyIncome - beforeCommitments : null;
-
-    if (input.paymentMethod == SimulationPaymentMethod.cash) {
-      final hasRequired = amount > 0 && hasLiquid;
-      final double? afterBalance = hasLiquid ? (liquid - amount) : null;
-      final double? remainingSpendCap =
-          afterBalance != null ? (afterBalance - reserve) : null;
-      final double? safeLimit =
-          hasLiquid ? (liquid * (input.safeSpendingPercent / 100.0)) : null;
-      final bool? exceedsSafe =
-          hasRequired && safeLimit != null ? amount > safeLimit : null;
-      final bool? dipsReserve =
-          hasRequired && remainingSpendCap != null ? remainingSpendCap < 0 : null;
-
-      final String goalBefore = reserve > 0
-          ? 'Emergency buffer ${formatInrCurrency(reserve)} intact'
-          : (plannedSavings > 0
-              ? 'Planned savings ${formatInrCurrency(plannedSavings)}/mo'
-              : 'No goal target baseline set');
-
-      String goalAfter;
-      if (amount <= 0) {
-        goalAfter = 'Enter purchase amount to evaluate impact';
-      } else if (!hasLiquid) {
-        goalAfter = 'Requires liquid balance input before computing impact';
-      } else if (afterBalance! < 0) {
-        goalAfter =
-            'Shortfall of ${formatInrCurrency(afterBalance.abs())} beyond liquid balance';
-      } else if (dipsReserve == true) {
-        goalAfter =
-            'Draws ${formatInrCurrency(remainingSpendCap!.abs())} from emergency reserve';
-      } else if (exceedsSafe == true) {
-        goalAfter =
-            'Exceeds ${input.safeSpendingPercent.toStringAsFixed(0)}% safe-spend threshold';
-      } else {
-        goalAfter = 'Within threshold; emergency buffer protected';
-      }
-
-      String explanation;
-      if (amount <= 0 && !hasLiquid) {
-        explanation =
-            'Enter a purchase amount and your available liquid balance to evaluate cash liquidity, reserve impact, and safe-spending trade-offs.';
-      } else if (amount <= 0) {
-        explanation =
-            'Enter a purchase amount above ₹0 to calculate projected balance and reserve effects.';
-      } else if (!hasLiquid) {
-        explanation =
-            'Available liquid balance is not exposed by connected feeds and is required before running a cash scenario. Enter your liquid balance in Financial Baseline Inputs.';
-      } else if (afterBalance! < 0) {
-        explanation =
-            'A cash outlay of ${formatInrCurrency(amount)} exceeds your entered liquid balance by ${formatInrCurrency(afterBalance.abs())}, leaving negative spendable cash.';
-      } else if (dipsReserve == true) {
-        explanation =
-            'While liquid cash covers ${formatInrCurrency(amount)}, post-purchase balance (${formatInrCurrency(afterBalance)}) falls below your ${formatInrCurrency(reserve)} emergency reserve.';
-      } else {
-        final pct = liquid > 0 ? ((amount / liquid) * 100).toStringAsFixed(1) : '0.0';
-        explanation =
-            'Cash payment preserves zero ongoing debt/EMI commitments while lowering upfront liquidity by $pct% to ${formatInrCurrency(afterBalance)}.';
-      }
-
-      return WhatIfSimulationResult(
-        hasRequiredInputs: hasRequired,
-        hasLiquidBalanceInput: hasLiquid,
-        beforeAvailableBalance: liquid,
-        afterAvailableBalance: hasRequired ? afterBalance : liquid,
-        remainingSpendingCapacity: hasRequired ? remainingSpendCap : null,
-        exceedsSafeSpendingThreshold: exceedsSafe,
-        dipsIntoEmergencyReserve: dipsReserve,
-        beforeMonthlyCommitments: beforeCommitments,
-        afterMonthlyCommitments: beforeCommitments,
-        beforeMonthlySavingsCapacity: beforeSavingsCap,
-        afterMonthlySavingsCapacity: beforeSavingsCap,
-        monthlyEmi: null,
-        totalRepayment: null,
-        estimatedInterest: null,
-        monthlyCashFlowAfterEmi: null,
-        goalImpactSummaryBefore: goalBefore,
-        goalImpactSummaryAfter: goalAfter,
-        tradeoffExplanation: explanation,
-      );
-    }
-
-    // EMI Scenario
-    final hasRequired = amount > 0;
-    final tenure = math.max(1, input.emiTenureMonths);
-    final annualRate = math.max(0.0, input.annualInterestRate);
-    final monthlyRate = annualRate / 12.0 / 100.0;
-
-    double monthlyEmi = 0.0;
-    if (amount > 0) {
-      if (monthlyRate == 0.0) {
-        monthlyEmi = amount / tenure;
-      } else {
-        final factor = math.pow(1 + monthlyRate, tenure).toDouble();
-        monthlyEmi = (amount * monthlyRate * factor) / (factor - 1);
-      }
-    }
-
-    final totalRepayment = monthlyEmi * tenure;
-    final estimatedInterest = math.max(0.0, totalRepayment - amount);
-    final afterCommitments = beforeCommitments + monthlyEmi;
-    final double? afterCashFlow =
-        hasCashFlowBaseline ? (input.currentMonthlyIncome - afterCommitments) : null;
-    final double? afterSavingsCap =
-        afterCashFlow != null ? (afterCashFlow - plannedSavings) : null;
-
-    final String goalBefore = plannedSavings > 0
-        ? '${formatInrCurrency(plannedSavings)}/mo planned savings'
-        : (reserve > 0
-            ? 'Emergency buffer ${formatInrCurrency(reserve)}'
-            : 'Monthly commitments ${formatInrCurrency(beforeCommitments)}');
-
-    String goalAfter;
-    if (!hasRequired) {
-      goalAfter = 'Enter purchase amount to project EMI impact';
-    } else if (afterCashFlow != null && afterCashFlow < 0) {
-      goalAfter =
-          'Monthly deficit of ${formatInrCurrency(afterCashFlow.abs())} after EMI';
-    } else if (afterSavingsCap != null &&
-        plannedSavings > 0 &&
-        afterSavingsCap < 0) {
-      goalAfter =
-          'Compresses monthly savings headroom by ${formatInrCurrency(monthlyEmi)}/mo';
-    } else {
-      goalAfter =
-          'Adds ${formatInrCurrency(monthlyEmi)}/mo × $tenure mo (+${formatInrCurrency(estimatedInterest)} interest)';
-    }
-
-    String explanation;
-    if (!hasRequired) {
-      explanation =
-          'Enter a purchase amount, tenure, and interest rate to calculate monthly EMI, total repayment, and cash-flow trade-offs.';
-    } else if (afterCashFlow != null && afterCashFlow < 0) {
-      explanation =
-          'An EMI of ${formatInrCurrency(monthlyEmi)}/mo avoids an immediate cash drop today, but lifts total monthly obligations to ${formatInrCurrency(afterCommitments)}, creating a negative recorded monthly cash flow.';
-    } else {
-      explanation =
-          'Financing ${formatInrCurrency(amount)} over $tenure months at ${annualRate.toStringAsFixed(1)}% p.a. preserves immediate cash while adding ${formatInrCurrency(estimatedInterest)} in estimated interest (total ${formatInrCurrency(totalRepayment)}).';
-    }
-
-    return WhatIfSimulationResult(
-      hasRequiredInputs: hasRequired,
-      hasLiquidBalanceInput: hasLiquid,
-      beforeAvailableBalance: liquid,
-      afterAvailableBalance: liquid,
-      remainingSpendingCapacity: hasLiquid ? (liquid - reserve) : null,
-      exceedsSafeSpendingThreshold: null,
-      dipsIntoEmergencyReserve: null,
-      beforeMonthlyCommitments: beforeCommitments,
-      afterMonthlyCommitments: afterCommitments,
-      beforeMonthlySavingsCapacity: beforeSavingsCap,
-      afterMonthlySavingsCapacity: afterSavingsCap,
-      monthlyEmi: monthlyEmi,
-      totalRepayment: totalRepayment,
-      estimatedInterest: estimatedInterest,
-      monthlyCashFlowAfterEmi: afterCashFlow,
-      goalImpactSummaryBefore: goalBefore,
-      goalImpactSummaryAfter: goalAfter,
-      tradeoffExplanation: explanation,
-    );
-  }
 }

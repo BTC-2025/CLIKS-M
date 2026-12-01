@@ -662,6 +662,21 @@ class Sidebar extends ConsumerWidget {
                           .setRoute(AppRoute.cashFlowHeatmap);
                     },
                   ),
+                  _SidebarItem(
+                    icon: LucideIcons.calculator,
+                    label: 'Financial Simulator',
+                    isSelected:
+                        navigation.currentRoute == AppRoute.financialSimulator,
+                    onTap: () {
+                      final scaffold = Scaffold.maybeOf(context);
+                      if (scaffold != null && scaffold.isDrawerOpen) {
+                        Navigator.pop(context);
+                      }
+                      ref
+                          .read(navigationProvider.notifier)
+                          .setRoute(AppRoute.financialSimulator);
+                    },
+                  ),
                 ] else if (navigation.currentModule == AppModule.social) ...[
                   _SidebarItem(
                     icon: LucideIcons.userCheck,
@@ -946,8 +961,7 @@ class Sidebar extends ConsumerWidget {
                       _buildMacOSSubItem(
                         icon: LucideIcons.fileText,
                         label: 'GST Compliance',
-                        isSelected:
-                            navigation.currentRoute == AppRoute.gst,
+                        isSelected: navigation.currentRoute == AppRoute.gst,
                         onTap: () => ref
                             .read(navigationProvider.notifier)
                             .setRoute(AppRoute.gst),
@@ -1105,6 +1119,15 @@ class Sidebar extends ConsumerWidget {
                     onTap: () => ref
                         .read(navigationProvider.notifier)
                         .setRoute(AppRoute.cashFlowHeatmap),
+                  ),
+                  _buildMacOSItem(
+                    icon: LucideIcons.calculator,
+                    label: 'Financial Simulator',
+                    isSelected:
+                        navigation.currentRoute == AppRoute.financialSimulator,
+                    onTap: () => ref
+                        .read(navigationProvider.notifier)
+                        .setRoute(AppRoute.financialSimulator),
                   ),
                 ] else if (navigation.currentModule == AppModule.social) ...[
                   _buildMacOSItem(

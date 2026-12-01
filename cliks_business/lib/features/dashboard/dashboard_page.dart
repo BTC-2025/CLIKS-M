@@ -13,7 +13,6 @@ import 'widgets/configure_quick_actions_dialog.dart';
 import 'widgets/dashboard_charts.dart';
 import 'widgets/dashboard_kpi_section.dart';
 import 'widgets/dashboard_quick_actions_and_panels.dart';
-import 'widgets/what_if_simulator_card.dart';
 
 class DashboardPage extends ConsumerStatefulWidget {
   const DashboardPage({super.key});
@@ -76,9 +75,10 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // 1. Executive Title Strip (Books Console + Search + Customise)
-            _buildHeader(screenWidth, isMobile)
-                .animate()
-                .fadeIn(duration: 320.ms),
+            _buildHeader(
+              screenWidth,
+              isMobile,
+            ).animate().fadeIn(duration: 320.ms),
             const SizedBox(height: 18),
 
             // 2. Section A (Midnight-Navy Financial Hero) & Section B (Supporting Counts)
@@ -111,7 +111,8 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
             DashboardQuickActionCenter(
               searchQuery: _searchController.text,
               onAddIncome: () => _openTransactionModal(TransactionType.income),
-              onAddExpense: () => _openTransactionModal(TransactionType.expense),
+              onAddExpense: () =>
+                  _openTransactionModal(TransactionType.expense),
               onTapStock: () => nav.setRoute(AppRoute.stock),
               onTapPeople: () => nav.setRoute(AppRoute.people),
               onTapExpenses: () => nav.setRoute(AppRoute.expenses),
@@ -122,13 +123,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
             ).animate().fadeIn(duration: 420.ms, delay: 130.ms),
             const SizedBox(height: 28),
 
-            // 5. Midnight-Navy Read-Only What-If Financial Simulator
-            WhatIfSimulatorCard(snapshot: snapshot)
-                .animate()
-                .fadeIn(duration: 420.ms, delay: 160.ms),
-            const SizedBox(height: 28),
-
-            // 6. Lower Body: Modules & Management Suite + Fund Segregation & Bills Banner
+            // 5. Lower Body: Modules & Management Suite + Fund Segregation & Bills Banner
             if (isMobile) ...[
               DashboardModulesSuitePanel(
                 isMobile: isMobile,
@@ -254,9 +249,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
           horizontal: isMobile ? 14 : 18,
           vertical: isMobile ? 11 : 13,
         ),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
     );
 

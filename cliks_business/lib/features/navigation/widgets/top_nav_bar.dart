@@ -35,7 +35,8 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
     final navigation = ref.watch(navigationProvider);
     final isDesktop = MediaQuery.of(context).size.width >= 1100;
     final isMacOS = !kIsWeb && defaultTargetPlatform == TargetPlatform.macOS;
-    final isWindows = !kIsWeb && defaultTargetPlatform == TargetPlatform.windows;
+    final isWindows =
+        !kIsWeb && defaultTargetPlatform == TargetPlatform.windows;
     final isLinux = !kIsWeb && defaultTargetPlatform == TargetPlatform.linux;
     final isDesktopPlatform =
         isMacOS || isWindows || isLinux || (kIsWeb && isDesktop);
@@ -135,8 +136,10 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
                     builder: (ctx) => IconButton(
                       visualDensity: VisualDensity.compact,
                       padding: const EdgeInsets.all(4),
-                      constraints:
-                          const BoxConstraints(minWidth: 36, minHeight: 36),
+                      constraints: const BoxConstraints(
+                        minWidth: 36,
+                        minHeight: 36,
+                      ),
                       icon: const Icon(
                         LucideIcons.menu,
                         color: Colors.white,
@@ -173,197 +176,199 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
                               fit: BoxFit.contain,
                               errorBuilder: (context, error, stackTrace) =>
                                   Image.asset(
-                                'assets/images/icon.png',
-                                width: 22,
-                                height: 22,
-                                fit: BoxFit.contain,
-                              ),
+                                    'assets/images/icon.png',
+                                    width: 22,
+                                    height: 22,
+                                    fit: BoxFit.contain,
+                                  ),
                             ),
                           ),
                         ),
                         const SizedBox(width: 6),
                       ],
-                        if (!isDesktop && navigation.currentRoute == AppRoute.pos)
-                          Flexible(
-                            child: InkWell(
-                              onTap: () {
-                                final posHeader =
-                                    ref.read(mobilePosHeaderProvider);
-                                posHeader.onOpenWarehousePicker?.call();
-                              },
-                              borderRadius: BorderRadius.circular(6),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Text(
-                                    'Point of Sale (POS)',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.bold,
-                                      letterSpacing: -0.4,
-                                    ),
+                      if (!isDesktop && navigation.currentRoute == AppRoute.pos)
+                        Flexible(
+                          child: InkWell(
+                            onTap: () {
+                              final posHeader = ref.read(
+                                mobilePosHeaderProvider,
+                              );
+                              posHeader.onOpenWarehousePicker?.call();
+                            },
+                            borderRadius: BorderRadius.circular(6),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Text(
+                                  'Point of Sale (POS)',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.bold,
+                                    letterSpacing: -0.4,
                                   ),
-                                  const SizedBox(height: 1),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 4,
-                                      vertical: 1,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color:
-                                          Colors.white.withValues(alpha: 0.18),
-                                      borderRadius: BorderRadius.circular(4),
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Flexible(
-                                          child: Text(
-                                            ref
-                                                .watch(mobilePosHeaderProvider)
-                                                .selectedWarehouse,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: const TextStyle(
-                                              color: Colors.white,
-                                              fontSize: 9.5,
-                                              fontWeight: FontWeight.w600,
-                                            ),
+                                ),
+                                const SizedBox(height: 1),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 4,
+                                    vertical: 1,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white.withValues(alpha: 0.18),
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Flexible(
+                                        child: Text(
+                                          ref
+                                              .watch(mobilePosHeaderProvider)
+                                              .selectedWarehouse,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 9.5,
+                                            fontWeight: FontWeight.w600,
                                           ),
                                         ),
-                                        const SizedBox(width: 2),
-                                        const Icon(
-                                          LucideIcons.chevronDown,
-                                          size: 10,
-                                          color: Colors.white,
-                                        ),
-                                      ],
-                                    ),
+                                      ),
+                                      const SizedBox(width: 2),
+                                      const Icon(
+                                        LucideIcons.chevronDown,
+                                        size: 10,
+                                        color: Colors.white,
+                                      ),
+                                    ],
                                   ),
-                                ],
-                              ),
-                            ),
-                          )
-                        else
-                          Flexible(
-                            child: Text(
-                              () {
-                                switch (navigation.currentRoute) {
-                                  case AppRoute.people:
-                                    return 'People';
-                                  case AppRoute.wallet:
-                                    return 'Wallet';
-                                  case AppRoute.transaction:
-                                    return 'Transaction';
-                                  case AppRoute.segregation:
-                                    return 'Segregation';
-                                  case AppRoute.splitCollect:
-                                    return 'Split and Collect';
-                                  case AppRoute.planner:
-                                    return 'Planner';
-                                  case AppRoute.cashFlowHeatmap:
-                                    return 'Cash Flow Heatmap';
-                                  case AppRoute.track:
-                                    return 'Money Tracker';
-                                  case AppRoute.goalBuckets:
-                                    return 'Goal Buckets';
-                                  case AppRoute.documents:
-                                    return 'Document Vault';
-                                  case AppRoute.subscriptionVault:
-                                    return 'Subscriptions';
-                                  case AppRoute.accounting:
-                                    return 'Accounting';
-                                  case AppRoute.income:
-                                    return 'Income';
-                                  case AppRoute.expenses:
-                                    return 'Expenses';
-                                  case AppRoute.gst:
-                                    return 'GST Compliance';
-                                  case AppRoute.billing:
-                                    return 'Sales Invoice';
-                                  case AppRoute.simpleBilling:
-                                    return 'Simple Billing';
-                                  case AppRoute.sales:
-                                    return 'Sales Orders';
-                                  case AppRoute.customers:
-                                    return 'Customers';
-                                  case AppRoute.returns:
-                                    return 'Returns';
-                                  case AppRoute.purchase:
-                                    return 'Purchase Invoice';
-                                  case AppRoute.purchaseDetails:
-                                    return 'Purchase Details';
-                                  case AppRoute.staffDetails:
-                                    return 'Staff Details';
-                                  case AppRoute.suppliers:
-                                    return 'Suppliers';
-                                  case AppRoute.products:
-                                    return 'Products';
-                                  case AppRoute.stock:
-                                    return 'Stock & Inventory';
-                                  case AppRoute.warehouse:
-                                    return 'Warehouse';
-                                  case AppRoute.inventory:
-                                    return 'Inventory';
-                                  case AppRoute.pos:
-                                    return 'Point of Sale (POS)';
-                                  case AppRoute.reports:
-                                    return 'Reports & Analytics';
-                                  case AppRoute.marketing:
-                                    return 'Marketing Hub';
-                                  case AppRoute.barcodeGen:
-                                    return 'Barcode Generator';
-                                  case AppRoute.auditHub:
-                                    return 'Audit Hub';
-                                  case AppRoute.fintech:
-                                    return 'Fintech';
-                                  case AppRoute.payroll:
-                                  case AppRoute.allocateEmployeeLoan:
-                                  case AppRoute.processMonthlyPayroll:
-                                    return 'Payroll';
-                                  case AppRoute.attendance:
-                                  case AppRoute.manualPunchEntry:
-                                  case AppRoute.regularizeMissedPunch:
-                                    return 'Attendance';
-                                  case AppRoute.staff:
-                                    return 'Staff';
-                                  case AppRoute.hr:
-                                    return 'Human Resources';
-                                  case AppRoute.betaClub:
-                                    return 'Partner Launch Desk';
-                                  case AppRoute.tradingDocs:
-                                    return 'Trading Docs';
-                                  case AppRoute.rewards:
-                                    return 'Rewards';
-                                  case AppRoute.meetup:
-                                    return 'Meetup';
-                                  case AppRoute.referral:
-                                    return 'Refer & Earn';
-                                  case AppRoute.storage:
-                                    return 'Storage';
-                                  case AppRoute.profile:
-                                    return 'cliks';
-                                  default:
-                                    return 'cliks';
-                                }
-                              }(),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: isDesktop ? 20 : 16.5,
-                                fontWeight: FontWeight.bold,
-                                letterSpacing: -0.5,
-                              ),
+                                ),
+                              ],
                             ),
                           ),
-                      ],
-                    ),
+                        )
+                      else
+                        Flexible(
+                          child: Text(
+                            () {
+                              switch (navigation.currentRoute) {
+                                case AppRoute.people:
+                                  return 'People';
+                                case AppRoute.wallet:
+                                  return 'Wallet';
+                                case AppRoute.transaction:
+                                  return 'Transaction';
+                                case AppRoute.segregation:
+                                  return 'Segregation';
+                                case AppRoute.splitCollect:
+                                  return 'Split and Collect';
+                                case AppRoute.planner:
+                                  return 'Planner';
+                                case AppRoute.cashFlowHeatmap:
+                                  return 'Cash Flow Heatmap';
+                                case AppRoute.financialSimulator:
+                                  return 'Financial Simulator';
+                                case AppRoute.track:
+                                  return 'Money Tracker';
+                                case AppRoute.goalBuckets:
+                                  return 'Goal Buckets';
+                                case AppRoute.documents:
+                                  return 'Document Vault';
+                                case AppRoute.subscriptionVault:
+                                  return 'Subscriptions';
+                                case AppRoute.accounting:
+                                  return 'Accounting';
+                                case AppRoute.income:
+                                  return 'Income';
+                                case AppRoute.expenses:
+                                  return 'Expenses';
+                                case AppRoute.gst:
+                                  return 'GST Compliance';
+                                case AppRoute.billing:
+                                  return 'Sales Invoice';
+                                case AppRoute.simpleBilling:
+                                  return 'Simple Billing';
+                                case AppRoute.sales:
+                                  return 'Sales Orders';
+                                case AppRoute.customers:
+                                  return 'Customers';
+                                case AppRoute.returns:
+                                  return 'Returns';
+                                case AppRoute.purchase:
+                                  return 'Purchase Invoice';
+                                case AppRoute.purchaseDetails:
+                                  return 'Purchase Details';
+                                case AppRoute.staffDetails:
+                                  return 'Staff Details';
+                                case AppRoute.suppliers:
+                                  return 'Suppliers';
+                                case AppRoute.products:
+                                  return 'Products';
+                                case AppRoute.stock:
+                                  return 'Stock & Inventory';
+                                case AppRoute.warehouse:
+                                  return 'Warehouse';
+                                case AppRoute.inventory:
+                                  return 'Inventory';
+                                case AppRoute.pos:
+                                  return 'Point of Sale (POS)';
+                                case AppRoute.reports:
+                                  return 'Reports & Analytics';
+                                case AppRoute.marketing:
+                                  return 'Marketing Hub';
+                                case AppRoute.barcodeGen:
+                                  return 'Barcode Generator';
+                                case AppRoute.auditHub:
+                                  return 'Audit Hub';
+                                case AppRoute.fintech:
+                                  return 'Fintech';
+                                case AppRoute.payroll:
+                                case AppRoute.allocateEmployeeLoan:
+                                case AppRoute.processMonthlyPayroll:
+                                  return 'Payroll';
+                                case AppRoute.attendance:
+                                case AppRoute.manualPunchEntry:
+                                case AppRoute.regularizeMissedPunch:
+                                  return 'Attendance';
+                                case AppRoute.staff:
+                                  return 'Staff';
+                                case AppRoute.hr:
+                                  return 'Human Resources';
+                                case AppRoute.betaClub:
+                                  return 'Partner Launch Desk';
+                                case AppRoute.tradingDocs:
+                                  return 'Trading Docs';
+                                case AppRoute.rewards:
+                                  return 'Rewards';
+                                case AppRoute.meetup:
+                                  return 'Meetup';
+                                case AppRoute.referral:
+                                  return 'Refer & Earn';
+                                case AppRoute.storage:
+                                  return 'Storage';
+                                case AppRoute.profile:
+                                  return 'cliks';
+                                default:
+                                  return 'cliks';
+                              }
+                            }(),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: isDesktop ? 20 : 16.5,
+                              fontWeight: FontWeight.bold,
+                              letterSpacing: -0.5,
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
+                ),
               ],
             ),
           ),
@@ -455,7 +460,8 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
                             ),
                             _ModulePill(
                               label: 'Payments',
-                              isActive: navigation.currentModule ==
+                              isActive:
+                                  navigation.currentModule ==
                                   AppModule.payments,
                               onTap: () => ref
                                   .read(navigationProvider.notifier)
@@ -506,7 +512,9 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
                         borderRadius: BorderRadius.circular(14),
                         child: Container(
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 7, vertical: 3.5),
+                            horizontal: 7,
+                            vertical: 3.5,
+                          ),
                           decoration: BoxDecoration(
                             color: Colors.black.withValues(alpha: 0.2),
                             borderRadius: BorderRadius.circular(14),
@@ -713,11 +721,11 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
                         fit: BoxFit.contain,
                         errorBuilder: (context, error, stackTrace) =>
                             Image.asset(
-                          'assets/images/icon.png',
-                          width: 24,
-                          height: 24,
-                          fit: BoxFit.contain,
-                        ),
+                              'assets/images/icon.png',
+                              width: 24,
+                              height: 24,
+                              fit: BoxFit.contain,
+                            ),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -738,10 +746,12 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
               const SizedBox(width: 14),
               Consumer(
                 builder: (context, ref, _) {
-                  final isShowroomMenuOpen =
-                      ref.watch(macosShowroomMenuVisibleProvider);
-                  final selectedScope =
-                      ref.watch(selectedShowroomScopeProvider);
+                  final isShowroomMenuOpen = ref.watch(
+                    macosShowroomMenuVisibleProvider,
+                  );
+                  final selectedScope = ref.watch(
+                    selectedShowroomScopeProvider,
+                  );
                   final label = selectedScope == 'All Showrooms'
                       ? 'All Showrooms (Consoli...'
                       : '$selectedScope (MAIN-01)';
@@ -752,7 +762,9 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
                       onTap: () {
                         ref.read(macosBetaAppsVisibleProvider.notifier).state =
                             false;
-                        ref.read(macosAccountMenuVisibleProvider.notifier).state =
+                        ref
+                                .read(macosAccountMenuVisibleProvider.notifier)
+                                .state =
                             false;
                         ref
                             .read(macosShowroomMenuVisibleProvider.notifier)
@@ -760,7 +772,9 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
                       },
                       child: Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 5),
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
                         constraints: const BoxConstraints(maxWidth: 195),
                         decoration: BoxDecoration(
                           color: isShowroomMenuOpen
@@ -901,7 +915,9 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
                     onTap: () {
                       ref.read(macosBetaAppsVisibleProvider.notifier).state =
                           false;
-                      ref.read(macosShowroomMenuVisibleProvider.notifier).state =
+                      ref
+                              .read(macosShowroomMenuVisibleProvider.notifier)
+                              .state =
                           false;
                       ref
                           .read(macosAccountMenuVisibleProvider.notifier)
@@ -947,7 +963,9 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
                     onTap: () {
                       ref.read(macosAccountMenuVisibleProvider.notifier).state =
                           false;
-                      ref.read(macosShowroomMenuVisibleProvider.notifier).state =
+                      ref
+                              .read(macosShowroomMenuVisibleProvider.notifier)
+                              .state =
                           false;
                       ref
                           .read(macosBetaAppsVisibleProvider.notifier)
@@ -1337,11 +1355,7 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
             child: const Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
-                  LucideIcons.settings,
-                  size: 13,
-                  color: Colors.white,
-                ),
+                Icon(LucideIcons.settings, size: 13, color: Colors.white),
                 SizedBox(width: 4),
                 Text(
                   'Settings',
@@ -1486,11 +1500,7 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
               height: 40,
               child: Row(
                 children: [
-                  Icon(
-                    LucideIcons.history,
-                    size: 15,
-                    color: Color(0xFF2563EB),
-                  ),
+                  Icon(LucideIcons.history, size: 15, color: Color(0xFF2563EB)),
                   SizedBox(width: 10),
                   Text(
                     'Sales History',
