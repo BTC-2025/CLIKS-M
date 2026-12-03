@@ -738,6 +738,22 @@ class Sidebar extends ConsumerWidget {
                           .setRoute(AppRoute.sipCalculator);
                     },
                   ),
+                  _SidebarItem(
+                    icon: LucideIcons.folderLock,
+                    label: 'Personal Document Vault',
+                    isSelected:
+                        navigation.currentRoute ==
+                        AppRoute.personalDocumentVault,
+                    onTap: () {
+                      final scaffold = Scaffold.maybeOf(context);
+                      if (scaffold != null && scaffold.isDrawerOpen) {
+                        Navigator.pop(context);
+                      }
+                      ref
+                          .read(navigationProvider.notifier)
+                          .setRoute(AppRoute.personalDocumentVault);
+                    },
+                  ),
                 ] else if (navigation.currentModule == AppModule.social) ...[
                   _SidebarItem(
                     icon: LucideIcons.userCheck,
@@ -1226,6 +1242,16 @@ class Sidebar extends ConsumerWidget {
                     onTap: () => ref
                         .read(navigationProvider.notifier)
                         .setRoute(AppRoute.sipCalculator),
+                  ),
+                  _buildMacOSItem(
+                    icon: LucideIcons.folderLock,
+                    label: 'Personal Document Vault',
+                    isSelected:
+                        navigation.currentRoute ==
+                        AppRoute.personalDocumentVault,
+                    onTap: () => ref
+                        .read(navigationProvider.notifier)
+                        .setRoute(AppRoute.personalDocumentVault),
                   ),
                 ] else if (navigation.currentModule == AppModule.social) ...[
                   _buildMacOSItem(

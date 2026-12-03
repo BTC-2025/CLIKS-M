@@ -280,6 +280,8 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
                                   return 'Portfolio Rebalancing';
                                 case AppRoute.sipCalculator:
                                   return 'SIP Calculator';
+                                case AppRoute.personalDocumentVault:
+                                  return 'Personal Document Vault';
                                 case AppRoute.track:
                                   return 'Money Tracker';
                                 case AppRoute.goalBuckets:
