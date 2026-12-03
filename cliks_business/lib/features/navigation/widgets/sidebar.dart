@@ -723,6 +723,21 @@ class Sidebar extends ConsumerWidget {
                           .setRoute(AppRoute.portfolioRebalancing);
                     },
                   ),
+                  _SidebarItem(
+                    icon: LucideIcons.trendingUp,
+                    label: 'SIP & Compound Interest Calculator',
+                    isSelected:
+                        navigation.currentRoute == AppRoute.sipCalculator,
+                    onTap: () {
+                      final scaffold = Scaffold.maybeOf(context);
+                      if (scaffold != null && scaffold.isDrawerOpen) {
+                        Navigator.pop(context);
+                      }
+                      ref
+                          .read(navigationProvider.notifier)
+                          .setRoute(AppRoute.sipCalculator);
+                    },
+                  ),
                 ] else if (navigation.currentModule == AppModule.social) ...[
                   _SidebarItem(
                     icon: LucideIcons.userCheck,
@@ -1202,6 +1217,15 @@ class Sidebar extends ConsumerWidget {
                     onTap: () => ref
                         .read(navigationProvider.notifier)
                         .setRoute(AppRoute.portfolioRebalancing),
+                  ),
+                  _buildMacOSItem(
+                    icon: LucideIcons.trendingUp,
+                    label: 'SIP & Compound Interest Calculator',
+                    isSelected:
+                        navigation.currentRoute == AppRoute.sipCalculator,
+                    onTap: () => ref
+                        .read(navigationProvider.notifier)
+                        .setRoute(AppRoute.sipCalculator),
                   ),
                 ] else if (navigation.currentModule == AppModule.social) ...[
                   _buildMacOSItem(

@@ -66,6 +66,7 @@ import '../payments/pages/financial_simulator_page.dart';
 import '../payments/pages/inflation_calculator_page.dart';
 import '../payments/retirement_planner/presentation/pages/retirement_planner_page.dart';
 import '../payments/portfolio_rebalancing/presentation/pages/portfolio_rebalancing_page.dart';
+import '../payments/sip_calculator/presentation/pages/sip_calculator_page.dart';
 import '../purchases/pages/purchase_invoice_page.dart';
 import '../purchases/pages/suppliers_page.dart';
 import '../purchases/pages/register_supplier_page.dart';
@@ -1184,6 +1185,13 @@ class _ShellLayoutState extends ConsumerState<ShellLayout> {
           activeAccountProvider.select((acc) => acc.id),
         );
         return PortfolioRebalancingPage(
+          key: ValueKey('${route.name}_$activeAccountId'),
+        );
+      case AppRoute.sipCalculator:
+        final activeAccountId = ref.watch(
+          activeAccountProvider.select((acc) => acc.id),
+        );
+        return SipCalculatorPage(
           key: ValueKey('${route.name}_$activeAccountId'),
         );
       default:

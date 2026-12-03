@@ -86,6 +86,7 @@ enum AppRoute {
   inflationCalculator,
   retirementPlanner,
   portfolioRebalancing,
+  sipCalculator,
   purchaseDetails,
   staffDetails,
   taxDeductions,
@@ -127,6 +128,7 @@ class NavigationNotifier extends StateNotifier<NavigationState> {
       case AppRoute.inflationCalculator:
       case AppRoute.retirementPlanner:
       case AppRoute.portfolioRebalancing:
+      case AppRoute.sipCalculator:
         module = AppModule.payments;
         break;
       case AppRoute.meetup:
