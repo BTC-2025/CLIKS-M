@@ -707,6 +707,22 @@ class Sidebar extends ConsumerWidget {
                           .setRoute(AppRoute.retirementPlanner);
                     },
                   ),
+                  _SidebarItem(
+                    icon: LucideIcons.scale,
+                    label: 'Portfolio Rebalancing Calculator',
+                    isSelected:
+                        navigation.currentRoute ==
+                        AppRoute.portfolioRebalancing,
+                    onTap: () {
+                      final scaffold = Scaffold.maybeOf(context);
+                      if (scaffold != null && scaffold.isDrawerOpen) {
+                        Navigator.pop(context);
+                      }
+                      ref
+                          .read(navigationProvider.notifier)
+                          .setRoute(AppRoute.portfolioRebalancing);
+                    },
+                  ),
                 ] else if (navigation.currentModule == AppModule.social) ...[
                   _SidebarItem(
                     icon: LucideIcons.userCheck,
@@ -1176,6 +1192,16 @@ class Sidebar extends ConsumerWidget {
                     onTap: () => ref
                         .read(navigationProvider.notifier)
                         .setRoute(AppRoute.retirementPlanner),
+                  ),
+                  _buildMacOSItem(
+                    icon: LucideIcons.scale,
+                    label: 'Portfolio Rebalancing Calculator',
+                    isSelected:
+                        navigation.currentRoute ==
+                        AppRoute.portfolioRebalancing,
+                    onTap: () => ref
+                        .read(navigationProvider.notifier)
+                        .setRoute(AppRoute.portfolioRebalancing),
                   ),
                 ] else if (navigation.currentModule == AppModule.social) ...[
                   _buildMacOSItem(

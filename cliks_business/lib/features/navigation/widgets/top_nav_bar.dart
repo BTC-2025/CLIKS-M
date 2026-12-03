@@ -276,6 +276,8 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
                                   return 'Inflation Impact Calculator';
                                 case AppRoute.retirementPlanner:
                                   return 'Retirement Planner';
+                                case AppRoute.portfolioRebalancing:
+                                  return 'Portfolio Rebalancing';
                                 case AppRoute.track:
                                   return 'Money Tracker';
                                 case AppRoute.goalBuckets:
