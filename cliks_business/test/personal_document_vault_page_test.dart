@@ -729,11 +729,7 @@ void main() {
           await tester.ensureVisible(find.text('Load Sample Demo Items'));
           await tester.tap(find.text('Load Sample Demo Items'));
           await tester.pumpAndSettle();
-          final gridErr = tester.takeException();
-          if (gridErr is FlutterError) {
-            debugPrint(gridErr.diagnostics.map((d) => d.toString()).join('\n'));
-          }
-          expect(gridErr, isNull);
+          expect(tester.takeException(), isNull);
 
           // Check Expiry & Document Reminders tab without overflow
           await tester.ensureVisible(
@@ -741,11 +737,7 @@ void main() {
           );
           await tester.tap(find.textContaining('Expiry & Document Reminders'));
           await tester.pumpAndSettle();
-          final expErr = tester.takeException();
-          if (expErr is FlutterError) {
-            debugPrint(expErr.diagnostics.map((d) => d.toString()).join('\n'));
-          }
-          expect(expErr, isNull);
+          expect(tester.takeException(), isNull);
         },
       );
     }

@@ -411,12 +411,14 @@ class ExpirySummaryPanel extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 6),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                color: VaultTheme.textPrimary(context),
+            Flexible(
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: VaultTheme.textPrimary(context),
+                ),
               ),
             ),
           ],

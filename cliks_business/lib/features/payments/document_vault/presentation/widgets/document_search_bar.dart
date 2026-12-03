@@ -73,6 +73,21 @@ class DocumentSearchBar extends StatelessWidget {
           ),
         );
 
+        final gridBtn = _modeBtn(
+          context: context,
+          icon: LucideIcons.layoutGrid,
+          label: 'Grid View',
+          selected: viewMode == VaultViewMode.grid,
+          onTap: () => onViewModeChanged(VaultViewMode.grid),
+        );
+        final listBtn = _modeBtn(
+          context: context,
+          icon: LucideIcons.list,
+          label: 'List View',
+          selected: viewMode == VaultViewMode.list,
+          onTap: () => onViewModeChanged(VaultViewMode.list),
+        );
+
         final switcher = Container(
           padding: const EdgeInsets.all(3),
           decoration: BoxDecoration(
@@ -81,22 +96,10 @@ class DocumentSearchBar extends StatelessWidget {
             border: Border.all(color: VaultTheme.borderColor(context)),
           ),
           child: Row(
-            mainAxisSize: MainAxisSize.min,
+            mainAxisSize: compact ? MainAxisSize.max : MainAxisSize.min,
             children: [
-              _modeBtn(
-                context: context,
-                icon: LucideIcons.layoutGrid,
-                label: 'Grid View',
-                selected: viewMode == VaultViewMode.grid,
-                onTap: () => onViewModeChanged(VaultViewMode.grid),
-              ),
-              _modeBtn(
-                context: context,
-                icon: LucideIcons.list,
-                label: 'List View',
-                selected: viewMode == VaultViewMode.list,
-                onTap: () => onViewModeChanged(VaultViewMode.list),
-              ),
+              if (compact) Expanded(child: gridBtn) else gridBtn,
+              if (compact) Expanded(child: listBtn) else listBtn,
             ],
           ),
         );
@@ -104,11 +107,7 @@ class DocumentSearchBar extends StatelessWidget {
         if (compact) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              field,
-              const SizedBox(height: 10),
-              Align(alignment: Alignment.centerRight, child: switcher),
-            ],
+            children: [field, const SizedBox(height: 10), switcher],
           );
         }
 
@@ -141,6 +140,7 @@ class DocumentSearchBar extends StatelessWidget {
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(
               icon,
@@ -150,14 +150,18 @@ class DocumentSearchBar extends StatelessWidget {
                   : VaultTheme.textSecondary(context),
             ),
             const SizedBox(width: 5),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                color: selected
-                    ? Colors.white
-                    : VaultTheme.textPrimary(context),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: selected
+                      ? Colors.white
+                      : VaultTheme.textPrimary(context),
+                ),
               ),
             ),
           ],
