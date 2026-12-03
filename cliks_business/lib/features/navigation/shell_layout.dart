@@ -63,6 +63,8 @@ import '../billing/pages/documents_page.dart';
 import '../billing/pages/subscription_vault_page.dart';
 import '../payments/pages/cash_flow_heatmap_page.dart';
 import '../payments/pages/financial_simulator_page.dart';
+import '../payments/pages/inflation_calculator_page.dart';
+import '../payments/retirement_planner/presentation/pages/retirement_planner_page.dart';
 import '../purchases/pages/purchase_invoice_page.dart';
 import '../purchases/pages/suppliers_page.dart';
 import '../purchases/pages/register_supplier_page.dart';
@@ -1160,6 +1162,20 @@ class _ShellLayoutState extends ConsumerState<ShellLayout> {
           activeAccountProvider.select((acc) => acc.id),
         );
         return FinancialSimulatorPage(
+          key: ValueKey('${route.name}_$activeAccountId'),
+        );
+      case AppRoute.inflationCalculator:
+        final activeAccountId = ref.watch(
+          activeAccountProvider.select((acc) => acc.id),
+        );
+        return InflationCalculatorPage(
+          key: ValueKey('${route.name}_$activeAccountId'),
+        );
+      case AppRoute.retirementPlanner:
+        final activeAccountId = ref.watch(
+          activeAccountProvider.select((acc) => acc.id),
+        );
+        return RetirementPlannerPage(
           key: ValueKey('${route.name}_$activeAccountId'),
         );
       default:

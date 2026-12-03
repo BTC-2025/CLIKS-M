@@ -83,6 +83,8 @@ enum AppRoute {
   noSpendChallenge,
   cashFlowHeatmap,
   financialSimulator,
+  inflationCalculator,
+  retirementPlanner,
   purchaseDetails,
   staffDetails,
   taxDeductions,
@@ -121,6 +123,8 @@ class NavigationNotifier extends StateNotifier<NavigationState> {
       case AppRoute.planner:
       case AppRoute.cashFlowHeatmap:
       case AppRoute.financialSimulator:
+      case AppRoute.inflationCalculator:
+      case AppRoute.retirementPlanner:
         module = AppModule.payments;
         break;
       case AppRoute.meetup:

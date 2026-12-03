@@ -677,6 +677,36 @@ class Sidebar extends ConsumerWidget {
                           .setRoute(AppRoute.financialSimulator);
                     },
                   ),
+                  _SidebarItem(
+                    icon: LucideIcons.percent,
+                    label: 'Inflation Impact Calculator',
+                    isSelected:
+                        navigation.currentRoute == AppRoute.inflationCalculator,
+                    onTap: () {
+                      final scaffold = Scaffold.maybeOf(context);
+                      if (scaffold != null && scaffold.isDrawerOpen) {
+                        Navigator.pop(context);
+                      }
+                      ref
+                          .read(navigationProvider.notifier)
+                          .setRoute(AppRoute.inflationCalculator);
+                    },
+                  ),
+                  _SidebarItem(
+                    icon: LucideIcons.landmark,
+                    label: 'Retirement & Future Wealth Planner',
+                    isSelected:
+                        navigation.currentRoute == AppRoute.retirementPlanner,
+                    onTap: () {
+                      final scaffold = Scaffold.maybeOf(context);
+                      if (scaffold != null && scaffold.isDrawerOpen) {
+                        Navigator.pop(context);
+                      }
+                      ref
+                          .read(navigationProvider.notifier)
+                          .setRoute(AppRoute.retirementPlanner);
+                    },
+                  ),
                 ] else if (navigation.currentModule == AppModule.social) ...[
                   _SidebarItem(
                     icon: LucideIcons.userCheck,
@@ -1128,6 +1158,24 @@ class Sidebar extends ConsumerWidget {
                     onTap: () => ref
                         .read(navigationProvider.notifier)
                         .setRoute(AppRoute.financialSimulator),
+                  ),
+                  _buildMacOSItem(
+                    icon: LucideIcons.percent,
+                    label: 'Inflation Impact Calculator',
+                    isSelected:
+                        navigation.currentRoute == AppRoute.inflationCalculator,
+                    onTap: () => ref
+                        .read(navigationProvider.notifier)
+                        .setRoute(AppRoute.inflationCalculator),
+                  ),
+                  _buildMacOSItem(
+                    icon: LucideIcons.landmark,
+                    label: 'Retirement & Future Wealth Planner',
+                    isSelected:
+                        navigation.currentRoute == AppRoute.retirementPlanner,
+                    onTap: () => ref
+                        .read(navigationProvider.notifier)
+                        .setRoute(AppRoute.retirementPlanner),
                   ),
                 ] else if (navigation.currentModule == AppModule.social) ...[
                   _buildMacOSItem(
