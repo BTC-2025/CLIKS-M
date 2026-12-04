@@ -397,9 +397,7 @@ class _MacOsStoragePageState extends ConsumerState<MacOsStoragePage> {
                 onTap: () {
                   setState(() => _isAccountMenuOpen = false);
                   Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => const LoginScreen(),
-                    ),
+                    MaterialPageRoute(builder: (_) => const LoginScreen()),
                   );
                 },
               ),
@@ -433,10 +431,11 @@ class _MacOsStoragePageState extends ConsumerState<MacOsStoragePage> {
                   } catch (_) {}
                   ref.read(accountsProvider.notifier).clear();
                   if (context.mounted) {
-                    Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
-                      MaterialPageRoute(
-                        builder: (_) => const LoginScreen(),
-                      ),
+                    Navigator.of(
+                      context,
+                      rootNavigator: true,
+                    ).pushAndRemoveUntil(
+                      MaterialPageRoute(builder: (_) => const LoginScreen()),
                       (route) => false,
                     );
                     ScaffoldMessenger.of(context).showSnackBar(
@@ -669,12 +668,16 @@ class _MacOsStoragePageState extends ConsumerState<MacOsStoragePage> {
                 ),
               ),
               const SizedBox(width: 12),
-              Text(
-                title,
-                style: GoogleFonts.inter(
-                  fontSize: 12.5,
-                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                  color: isSelected ? Colors.white : const Color(0xFF111827),
+              Expanded(
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.inter(
+                    fontSize: 12.5,
+                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                    color: isSelected ? Colors.white : const Color(0xFF111827),
+                  ),
                 ),
               ),
             ],
@@ -6459,27 +6462,30 @@ class _MacOsStoragePageState extends ConsumerState<MacOsStoragePage> {
   ) {
     final clean = fileName.trim().replaceAll(' ', '');
     return Image.asset(
-      'assets/icons_images_reference/',
+      'assets/icons_images_reference/$clean',
       width: width,
       height: height,
       fit: fit,
       color: color,
+      filterQuality: FilterQuality.high,
       colorBlendMode: color != null ? BlendMode.srcIn : null,
       errorBuilder: (ctx, err, stack) {
         return Image.asset(
-          'assets/',
+          'assets/$clean',
           width: width,
           height: height,
           fit: fit,
           color: color,
+          filterQuality: FilterQuality.high,
           colorBlendMode: color != null ? BlendMode.srcIn : null,
           errorBuilder: (ctx2, err2, stack2) {
             return Image.asset(
-              'assets/images/',
+              'assets/images/$clean',
               width: width,
               height: height,
               fit: fit,
               color: color,
+              filterQuality: FilterQuality.high,
               colorBlendMode: color != null ? BlendMode.srcIn : null,
             );
           },
