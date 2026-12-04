@@ -330,69 +330,6 @@ class Sidebar extends ConsumerWidget {
                       color: const Color(0xFF166534).withValues(alpha: 0.18),
                     ),
                   ),
-                  _SidebarExpandable(
-                    icon: LucideIcons.wallet,
-                    label: 'Finance',
-                    isInitiallyExpanded:
-                        navigation.currentRoute == AppRoute.accounting ||
-                        navigation.currentRoute == AppRoute.purchaseDetails ||
-                        navigation.currentRoute == AppRoute.staffDetails ||
-                        navigation.currentRoute == AppRoute.expenses ||
-                        navigation.currentRoute == AppRoute.gst ||
-                        navigation.currentRoute == AppRoute.fintech ||
-                        navigation.currentRoute == AppRoute.purchase ||
-                        navigation.currentRoute == AppRoute.staff,
-                    children: [
-                      _SidebarSubItem(
-                        icon: LucideIcons.calculator,
-                        label: 'Accounting',
-                        isSelected:
-                            navigation.currentRoute == AppRoute.accounting,
-                        onTap: () {
-                          final scaffold = Scaffold.maybeOf(context);
-                          if (scaffold != null && scaffold.isDrawerOpen) {
-                            Navigator.pop(context);
-                          }
-                          ref
-                              .read(navigationProvider.notifier)
-                              .setRoute(AppRoute.accounting);
-                        },
-                      ),
-                      _SidebarSubItem(
-                        icon: LucideIcons.shoppingCart,
-                        label: 'Purchase details',
-                        isSelected:
-                            navigation.currentRoute ==
-                                AppRoute.purchaseDetails ||
-                            navigation.currentRoute == AppRoute.purchase,
-                        onTap: () {
-                          final scaffold = Scaffold.maybeOf(context);
-                          if (scaffold != null && scaffold.isDrawerOpen) {
-                            Navigator.pop(context);
-                          }
-                          ref
-                              .read(navigationProvider.notifier)
-                              .setRoute(AppRoute.purchaseDetails);
-                        },
-                      ),
-                      _SidebarSubItem(
-                        icon: LucideIcons.user,
-                        label: 'Staff details',
-                        isSelected:
-                            navigation.currentRoute == AppRoute.staffDetails ||
-                            navigation.currentRoute == AppRoute.staff,
-                        onTap: () {
-                          final scaffold = Scaffold.maybeOf(context);
-                          if (scaffold != null && scaffold.isDrawerOpen) {
-                            Navigator.pop(context);
-                          }
-                          ref
-                              .read(navigationProvider.notifier)
-                              .setRoute(AppRoute.staffDetails);
-                        },
-                      ),
-                    ],
-                  ),
                   _SidebarItem(
                     icon: LucideIcons.banknote,
                     label: 'Income',
@@ -408,49 +345,6 @@ class Sidebar extends ConsumerWidget {
                     },
                   ),
                   _SidebarItem(
-                    icon: LucideIcons.trendingUp,
-                    label: 'Stock',
-                    isSelected: navigation.currentRoute == AppRoute.stock,
-                    onTap: () {
-                      final scaffold = Scaffold.maybeOf(context);
-                      if (scaffold != null && scaffold.isDrawerOpen) {
-                        Navigator.pop(context);
-                      }
-                      ref
-                          .read(navigationProvider.notifier)
-                          .setRoute(AppRoute.stock);
-                    },
-                  ),
-                  _SidebarItem(
-                    icon: LucideIcons.users,
-                    label: 'People',
-                    isSelected: navigation.currentRoute == AppRoute.people,
-                    onTap: () {
-                      final scaffold = Scaffold.maybeOf(context);
-                      if (scaffold != null && scaffold.isDrawerOpen) {
-                        Navigator.pop(context);
-                      }
-                      ref
-                          .read(navigationProvider.notifier)
-                          .setRoute(AppRoute.people);
-                    },
-                  ),
-                  _SidebarItem(
-                    icon: LucideIcons.gitPullRequest,
-                    label: 'Split & Collect',
-                    isSelected:
-                        navigation.currentRoute == AppRoute.splitCollect,
-                    onTap: () {
-                      final scaffold = Scaffold.maybeOf(context);
-                      if (scaffold != null && scaffold.isDrawerOpen) {
-                        Navigator.pop(context);
-                      }
-                      ref
-                          .read(navigationProvider.notifier)
-                          .setRoute(AppRoute.splitCollect);
-                    },
-                  ),
-                  _SidebarItem(
                     icon: LucideIcons.barChart3,
                     label: 'Report',
                     isSelected: navigation.currentRoute == AppRoute.reports,
@@ -463,77 +357,6 @@ class Sidebar extends ConsumerWidget {
                           .read(navigationProvider.notifier)
                           .setRoute(AppRoute.reports);
                     },
-                  ),
-                  _SidebarExpandable(
-                    icon: LucideIcons.compass,
-                    label: 'Track',
-                    isInitiallyExpanded:
-                        navigation.currentRoute == AppRoute.track ||
-                        navigation.currentRoute == AppRoute.goalBuckets ||
-                        navigation.currentRoute == AppRoute.documents ||
-                        navigation.currentRoute == AppRoute.subscriptionVault,
-                    children: [
-                      _SidebarSubItem(
-                        icon: LucideIcons.compass,
-                        label: 'Money Tracker',
-                        isSelected: navigation.currentRoute == AppRoute.track,
-                        onTap: () {
-                          final scaffold = Scaffold.maybeOf(context);
-                          if (scaffold != null && scaffold.isDrawerOpen) {
-                            Navigator.pop(context);
-                          }
-                          ref
-                              .read(navigationProvider.notifier)
-                              .setRoute(AppRoute.track);
-                        },
-                      ),
-                      _SidebarSubItem(
-                        icon: LucideIcons.target,
-                        label: 'Goal Buckets',
-                        isSelected:
-                            navigation.currentRoute == AppRoute.goalBuckets,
-                        onTap: () {
-                          final scaffold = Scaffold.maybeOf(context);
-                          if (scaffold != null && scaffold.isDrawerOpen) {
-                            Navigator.pop(context);
-                          }
-                          ref
-                              .read(navigationProvider.notifier)
-                              .setRoute(AppRoute.goalBuckets);
-                        },
-                      ),
-                      _SidebarSubItem(
-                        icon: LucideIcons.folderLock,
-                        label: 'Document Vault',
-                        isSelected:
-                            navigation.currentRoute == AppRoute.documents,
-                        onTap: () {
-                          final scaffold = Scaffold.maybeOf(context);
-                          if (scaffold != null && scaffold.isDrawerOpen) {
-                            Navigator.pop(context);
-                          }
-                          ref
-                              .read(navigationProvider.notifier)
-                              .setRoute(AppRoute.documents);
-                        },
-                      ),
-                      _SidebarSubItem(
-                        icon: LucideIcons.badgePercent,
-                        label: 'Subscriptions',
-                        isSelected:
-                            navigation.currentRoute ==
-                            AppRoute.subscriptionVault,
-                        onTap: () {
-                          final scaffold = Scaffold.maybeOf(context);
-                          if (scaffold != null && scaffold.isDrawerOpen) {
-                            Navigator.pop(context);
-                          }
-                          ref
-                              .read(navigationProvider.notifier)
-                              .setRoute(AppRoute.subscriptionVault);
-                        },
-                      ),
-                    ],
                   ),
                   _SidebarItem(
                     icon: LucideIcons.gift,
@@ -620,6 +443,35 @@ class Sidebar extends ConsumerWidget {
                       ref
                           .read(navigationProvider.notifier)
                           .setRoute(AppRoute.financialTools);
+                    },
+                  ),
+                  _SidebarItem(
+                    icon: LucideIcons.gitPullRequest,
+                    label: 'Split & Collect',
+                    isSelected:
+                        navigation.currentRoute == AppRoute.splitCollect,
+                    onTap: () {
+                      final scaffold = Scaffold.maybeOf(context);
+                      if (scaffold != null && scaffold.isDrawerOpen) {
+                        Navigator.pop(context);
+                      }
+                      ref
+                          .read(navigationProvider.notifier)
+                          .setRoute(AppRoute.splitCollect);
+                    },
+                  ),
+                  _SidebarItem(
+                    icon: LucideIcons.users,
+                    label: 'People',
+                    isSelected: navigation.currentRoute == AppRoute.people,
+                    onTap: () {
+                      final scaffold = Scaffold.maybeOf(context);
+                      if (scaffold != null && scaffold.isDrawerOpen) {
+                        Navigator.pop(context);
+                      }
+                      ref
+                          .read(navigationProvider.notifier)
+                          .setRoute(AppRoute.people);
                     },
                   ),
                 ] else if (navigation.currentModule == AppModule.social) ...[
@@ -863,18 +715,7 @@ class Sidebar extends ConsumerWidget {
                         .setRoute(AppRoute.expenses),
                   ),
 
-                  // 6. Split & Collect
-                  _buildMacOSItem(
-                    icon: LucideIcons.gitPullRequest,
-                    label: 'Split & Collect',
-                    isSelected:
-                        navigation.currentRoute == AppRoute.splitCollect,
-                    onTap: () => ref
-                        .read(navigationProvider.notifier)
-                        .setRoute(AppRoute.splitCollect),
-                  ),
-
-                  // 7. Report
+                  // 6. Report
                   _buildMacOSItem(
                     icon: LucideIcons.barChart3,
                     label: 'Report',
@@ -882,103 +723,6 @@ class Sidebar extends ConsumerWidget {
                     onTap: () => ref
                         .read(navigationProvider.notifier)
                         .setRoute(AppRoute.reports),
-                  ),
-
-                  // 8. Expandable Groups & Navigation Items (Books)
-                  _buildMacOSExpandable(
-                    icon: LucideIcons.wallet,
-                    label: 'Finance',
-                    isInitiallyExpanded: [
-                      AppRoute.staffDetails,
-                      AppRoute.gst,
-                      AppRoute.fintech,
-                    ].contains(navigation.currentRoute),
-                    children: [
-                      _buildMacOSSubItem(
-                        icon: LucideIcons.user,
-                        label: 'Staff details',
-                        isSelected:
-                            navigation.currentRoute == AppRoute.staffDetails,
-                        onTap: () => ref
-                            .read(navigationProvider.notifier)
-                            .setRoute(AppRoute.staffDetails),
-                      ),
-                      _buildMacOSSubItem(
-                        icon: LucideIcons.fileText,
-                        label: 'GST Compliance',
-                        isSelected: navigation.currentRoute == AppRoute.gst,
-                        onTap: () => ref
-                            .read(navigationProvider.notifier)
-                            .setRoute(AppRoute.gst),
-                      ),
-                    ],
-                  ),
-
-                  _buildMacOSItem(
-                    icon: LucideIcons.trendingUp,
-                    label: 'Stock',
-                    isSelected: navigation.currentRoute == AppRoute.stock,
-                    onTap: () => ref
-                        .read(navigationProvider.notifier)
-                        .setRoute(AppRoute.stock),
-                  ),
-
-                  _buildMacOSItem(
-                    icon: LucideIcons.users,
-                    label: 'People',
-                    isSelected: navigation.currentRoute == AppRoute.people,
-                    onTap: () => ref
-                        .read(navigationProvider.notifier)
-                        .setRoute(AppRoute.people),
-                  ),
-
-                  _buildMacOSExpandable(
-                    icon: LucideIcons.compass,
-                    label: 'Track',
-                    isInitiallyExpanded: [
-                      AppRoute.track,
-                      AppRoute.goalBuckets,
-                      AppRoute.documents,
-                      AppRoute.subscriptionVault,
-                    ].contains(navigation.currentRoute),
-                    children: [
-                      _buildMacOSSubItem(
-                        icon: LucideIcons.compass,
-                        label: 'Money Tracker',
-                        isSelected: navigation.currentRoute == AppRoute.track,
-                        onTap: () => ref
-                            .read(navigationProvider.notifier)
-                            .setRoute(AppRoute.track),
-                      ),
-                      _buildMacOSSubItem(
-                        icon: LucideIcons.target,
-                        label: 'Goal Buckets',
-                        isSelected:
-                            navigation.currentRoute == AppRoute.goalBuckets,
-                        onTap: () => ref
-                            .read(navigationProvider.notifier)
-                            .setRoute(AppRoute.goalBuckets),
-                      ),
-                      _buildMacOSSubItem(
-                        icon: LucideIcons.folderLock,
-                        label: 'Document Vault',
-                        isSelected:
-                            navigation.currentRoute == AppRoute.documents,
-                        onTap: () => ref
-                            .read(navigationProvider.notifier)
-                            .setRoute(AppRoute.documents),
-                      ),
-                      _buildMacOSSubItem(
-                        icon: LucideIcons.badgePercent,
-                        label: 'Subscriptions',
-                        isSelected:
-                            navigation.currentRoute ==
-                            AppRoute.subscriptionVault,
-                        onTap: () => ref
-                            .read(navigationProvider.notifier)
-                            .setRoute(AppRoute.subscriptionVault),
-                      ),
-                    ],
                   ),
                 ] else if (navigation.currentModule == AppModule.payments) ...[
                   _buildMacOSItem(
@@ -1022,6 +766,23 @@ class Sidebar extends ConsumerWidget {
                     onTap: () => ref
                         .read(navigationProvider.notifier)
                         .setRoute(AppRoute.financialTools),
+                  ),
+                  _buildMacOSItem(
+                    icon: LucideIcons.gitPullRequest,
+                    label: 'Split & Collect',
+                    isSelected:
+                        navigation.currentRoute == AppRoute.splitCollect,
+                    onTap: () => ref
+                        .read(navigationProvider.notifier)
+                        .setRoute(AppRoute.splitCollect),
+                  ),
+                  _buildMacOSItem(
+                    icon: LucideIcons.users,
+                    label: 'People',
+                    isSelected: navigation.currentRoute == AppRoute.people,
+                    onTap: () => ref
+                        .read(navigationProvider.notifier)
+                        .setRoute(AppRoute.people),
                   ),
                 ] else if (navigation.currentModule == AppModule.social) ...[
                   _buildMacOSItem(
@@ -1731,19 +1492,17 @@ class _SidebarExpandable extends ConsumerWidget {
   final IconData icon;
   final String label;
   final List<Widget> children;
-  final bool isInitiallyExpanded;
 
   const _SidebarExpandable({
     required this.icon,
     required this.label,
     required this.children,
-    this.isInitiallyExpanded = false,
   });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final expandedStates = ref.watch(sidebarExpandedProvider);
-    final isExpanded = expandedStates[label] ?? isInitiallyExpanded;
+    final isExpanded = expandedStates[label] ?? false;
 
     return Column(
       children: [
@@ -1782,13 +1541,11 @@ class _SidebarSubItem extends StatefulWidget {
   final String label;
   final bool isSelected;
   final VoidCallback onTap;
-  final IconData? icon;
 
   const _SidebarSubItem({
     required this.label,
     required this.isSelected,
     required this.onTap,
-    this.icon,
   });
 
   @override
@@ -1830,16 +1587,6 @@ class _SidebarSubItemState extends State<_SidebarSubItem> {
             ),
             child: Row(
               children: [
-                if (widget.icon != null) ...[
-                  Icon(
-                    widget.icon,
-                    size: 15,
-                    color: isHighlighted
-                        ? const Color(0xFF166534)
-                        : AppColors.secondaryText,
-                  ),
-                  const SizedBox(width: 8),
-                ],
                 Expanded(
                   child: Text(
                     widget.label,

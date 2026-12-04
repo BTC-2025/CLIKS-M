@@ -156,6 +156,8 @@ class NavigationNotifier extends StateNotifier<NavigationState> {
       case AppRoute.planner:
       case AppRoute.cashFlowHeatmap:
       case AppRoute.financialTools:
+      case AppRoute.splitCollect:
+      case AppRoute.people:
       case AppRoute.financialSimulator:
       case AppRoute.inflationCalculator:
       case AppRoute.retirementPlanner:

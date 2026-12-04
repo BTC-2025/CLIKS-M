@@ -145,9 +145,50 @@ void main() {
         expect(find.text('Planner'), findsOneWidget);
         expect(find.text('Cash Flow Heatmap'), findsOneWidget);
         expect(find.text('Financial Tools'), findsOneWidget);
+        expect(find.text('Split & Collect'), findsOneWidget);
+        expect(find.text('People'), findsOneWidget);
         expect(find.text('Refer & Earn'), findsOneWidget);
         expect(find.text('Settings'), findsOneWidget);
         expect(find.text('Help & Support'), findsOneWidget);
+
+        // Tapping Split & Collect or People from Payments keeps AppModule.payments
+        await tester.tap(find.text('Split & Collect'));
+        await tester.pumpAndSettle();
+        expect(
+          container.read(navigationProvider).currentRoute,
+          AppRoute.splitCollect,
+        );
+        expect(
+          container.read(navigationProvider).currentModule,
+          AppModule.payments,
+        );
+
+        await tester.tap(find.text('People'));
+        await tester.pumpAndSettle();
+        expect(
+          container.read(navigationProvider).currentRoute,
+          AppRoute.people,
+        );
+        expect(
+          container.read(navigationProvider).currentModule,
+          AppModule.payments,
+        );
+
+        // Switching to Books confirms Split & Collect, People, Finance, Stock & Track are removed from Books sidebar
+        container
+            .read(navigationProvider.notifier)
+            .setRoute(AppRoute.dashboard);
+        await tester.pumpAndSettle();
+        expect(find.text('Dashboard'), findsOneWidget);
+        expect(find.text('Split & Collect'), findsNothing);
+        expect(find.text('People'), findsNothing);
+        expect(find.text('Finance'), findsNothing);
+        expect(find.text('Stock'), findsNothing);
+        expect(find.text('Track'), findsNothing);
+        container
+            .read(navigationProvider.notifier)
+            .setRoute(AppRoute.financialTools);
+        await tester.pumpAndSettle();
 
         // Six removed individual sidebar labels must NOT appear in Sidebar
         expect(find.text('Financial Simulator'), findsNothing);
