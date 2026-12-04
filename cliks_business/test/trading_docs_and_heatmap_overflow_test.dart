@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:clicks_business_frontend/core/navigation/navigation_provider.dart';
-import 'package:clicks_business_frontend/features/payments/pages/cash_flow_heatmap_page.dart';
+import 'package:clicks_business_frontend/features/dashboard/widgets/cash_flow_insights_view.dart';
 import 'package:clicks_business_frontend/features/social/pages/trading_docs_page.dart';
 
 void main() {
@@ -25,23 +25,28 @@ void main() {
 
       final navNotifier = container.read(navigationProvider.notifier);
       navNotifier.setRoute(AppRoute.betaClub);
-      expect(container.read(navigationProvider).currentModule, AppModule.social);
+      expect(
+        container.read(navigationProvider).currentModule,
+        AppModule.social,
+      );
 
       navNotifier.setRoute(AppRoute.tradingDocs);
-      expect(container.read(navigationProvider).currentModule, AppModule.social);
+      expect(
+        container.read(navigationProvider).currentModule,
+        AppModule.social,
+      );
 
       navNotifier.setRoute(AppRoute.referral);
-      expect(container.read(navigationProvider).currentModule, AppModule.social);
+      expect(
+        container.read(navigationProvider).currentModule,
+        AppModule.social,
+      );
     });
 
     testWidgets('TradingDocsPage renders without errors', (tester) async {
       await tester.binding.setSurfaceSize(const Size(1200, 900));
       await tester.pumpWidget(
-        const ProviderScope(
-          child: MaterialApp(
-            home: TradingDocsPage(),
-          ),
-        ),
+        const ProviderScope(child: MaterialApp(home: TradingDocsPage())),
       );
       await tester.pumpAndSettle();
 
@@ -50,26 +55,35 @@ void main() {
   });
 
   group('Cash Flow Heatmap RenderFlex Overflow Tests', () {
-    testWidgets('CashFlowHeatmapPage bar chart does not overflow on narrow mobile or desktop', (tester) async {
-      await tester.binding.setSurfaceSize(const Size(1066, 800));
-      await tester.pumpWidget(
-        const ProviderScope(
-          child: MaterialApp(
-            home: CashFlowHeatmapPage(),
+    testWidgets(
+      'CashFlowInsightsView bar chart does not overflow on narrow mobile or desktop',
+      (tester) async {
+        await tester.binding.setSurfaceSize(const Size(1066, 800));
+        await tester.pumpWidget(
+          const ProviderScope(
+            child: MaterialApp(
+              home: Scaffold(
+                body: SingleChildScrollView(child: CashFlowInsightsView()),
+              ),
+            ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      expect(tester.takeException(), isNull);
-    });
+        expect(tester.takeException(), isNull);
+      },
+    );
 
-    testWidgets('CashFlowHeatmapPage does not overflow on 360px mobile', (tester) async {
+    testWidgets('CashFlowInsightsView does not overflow on 360px mobile', (
+      tester,
+    ) async {
       await tester.binding.setSurfaceSize(const Size(360, 800));
       await tester.pumpWidget(
         const ProviderScope(
           child: MaterialApp(
-            home: CashFlowHeatmapPage(),
+            home: Scaffold(
+              body: SingleChildScrollView(child: CashFlowInsightsView()),
+            ),
           ),
         ),
       );

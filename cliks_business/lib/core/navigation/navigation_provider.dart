@@ -102,11 +102,13 @@ class NavigationState {
   final AppModule currentModule;
   final AppRoute currentRoute;
   final FinancialToolId? financialToolTarget;
+  final int dashboardTabIndex;
 
   NavigationState({
     this.currentModule = AppModule.books,
     this.currentRoute = AppRoute.dashboard,
     this.financialToolTarget,
+    this.dashboardTabIndex = 0,
   });
 
   NavigationState copyWith({
@@ -114,6 +116,7 @@ class NavigationState {
     AppRoute? currentRoute,
     FinancialToolId? financialToolTarget,
     bool clearFinancialToolTarget = false,
+    int? dashboardTabIndex,
   }) {
     return NavigationState(
       currentModule: currentModule ?? this.currentModule,
@@ -121,6 +124,7 @@ class NavigationState {
       financialToolTarget: clearFinancialToolTarget
           ? null
           : (financialToolTarget ?? this.financialToolTarget),
+      dashboardTabIndex: dashboardTabIndex ?? this.dashboardTabIndex,
     );
   }
 }
@@ -142,7 +146,25 @@ class NavigationNotifier extends StateNotifier<NavigationState> {
     );
   }
 
+  void setDashboardTab(int index) {
+    state = state.copyWith(
+      currentModule: AppModule.books,
+      currentRoute: AppRoute.dashboard,
+      dashboardTabIndex: index.clamp(0, 1),
+    );
+  }
+
   void setRoute(AppRoute route) {
+    if (route == AppRoute.cashFlowHeatmap) {
+      state = state.copyWith(
+        currentModule: AppModule.books,
+        currentRoute: AppRoute.dashboard,
+        dashboardTabIndex: 1,
+        clearFinancialToolTarget: true,
+      );
+      return;
+    }
+
     final compatibilityTool = _legacyToolForRoute(route);
     if (compatibilityTool != null) {
       openFinancialTool(compatibilityTool);
@@ -192,6 +214,9 @@ class NavigationNotifier extends StateNotifier<NavigationState> {
     state = state.copyWith(
       currentRoute: route,
       currentModule: module,
+      dashboardTabIndex: route == AppRoute.dashboard
+          ? 0
+          : state.dashboardTabIndex,
       clearFinancialToolTarget: true,
     );
   }

@@ -143,7 +143,7 @@ void main() {
         expect(find.text('Transaction'), findsOneWidget);
         expect(find.text('Segregation'), findsOneWidget);
         expect(find.text('Planner'), findsOneWidget);
-        expect(find.text('Cash Flow Heatmap'), findsOneWidget);
+        expect(find.text('Cash Flow Heatmap'), findsNothing);
         expect(find.text('Financial Tools'), findsOneWidget);
         expect(find.text('Education Fee & Semester Planner'), findsOneWidget);
         expect(find.text('Split & Collect'), findsOneWidget);

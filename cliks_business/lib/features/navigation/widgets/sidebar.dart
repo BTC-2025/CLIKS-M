@@ -416,21 +416,6 @@ class Sidebar extends ConsumerWidget {
                     },
                   ),
                   _SidebarItem(
-                    icon: LucideIcons.flame,
-                    label: 'Cash Flow Heatmap',
-                    isSelected:
-                        navigation.currentRoute == AppRoute.cashFlowHeatmap,
-                    onTap: () {
-                      final scaffold = Scaffold.maybeOf(context);
-                      if (scaffold != null && scaffold.isDrawerOpen) {
-                        Navigator.pop(context);
-                      }
-                      ref
-                          .read(navigationProvider.notifier)
-                          .setRoute(AppRoute.cashFlowHeatmap);
-                    },
-                  ),
-                  _SidebarItem(
                     icon: LucideIcons.calculator,
                     label: 'Financial Tools',
                     isSelected:
@@ -763,15 +748,6 @@ class Sidebar extends ConsumerWidget {
                     onTap: () => ref
                         .read(navigationProvider.notifier)
                         .setRoute(AppRoute.planner),
-                  ),
-                  _buildMacOSItem(
-                    icon: LucideIcons.flame,
-                    label: 'Cash Flow Heatmap',
-                    isSelected:
-                        navigation.currentRoute == AppRoute.cashFlowHeatmap,
-                    onTap: () => ref
-                        .read(navigationProvider.notifier)
-                        .setRoute(AppRoute.cashFlowHeatmap),
                   ),
                   _buildMacOSItem(
                     icon: LucideIcons.calculator,

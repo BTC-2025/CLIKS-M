@@ -9,6 +9,7 @@ import '../billing/providers/accounting_provider.dart';
 import '../billing/providers/expenses_provider.dart';
 import 'analytics/dashboard_analytics_aggregator.dart';
 import 'theme/dashboard_theme.dart';
+import 'widgets/cash_flow_insights_view.dart';
 import 'widgets/configure_quick_actions_dialog.dart';
 import 'widgets/dashboard_charts.dart';
 import 'widgets/dashboard_kpi_section.dart';
@@ -66,6 +67,9 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
     );
 
     final nav = ref.read(navigationProvider.notifier);
+    final activeTab = ref.watch(
+      navigationProvider.select((n) => n.dashboardTabIndex),
+    );
 
     return Scaffold(
       backgroundColor: DashboardTheme.mainCanvas,
@@ -79,105 +83,149 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
               screenWidth,
               isMobile,
             ).animate().fadeIn(duration: 320.ms),
+            const SizedBox(height: 16),
+
+            // Dashboard Tab Bar: Overview | Cash Flow Insights
+            _buildDashboardTabBar(activeTab, nav),
             const SizedBox(height: 18),
 
-            // 2. Section A (Midnight-Navy Financial Hero) & Section B (Supporting Counts)
-            DashboardKpiSection(
-              screenWidth: screenWidth,
-              snapshot: snapshot,
-              onTapIncome: () => nav.setRoute(AppRoute.income),
-              onTapExpenses: () => nav.setRoute(AppRoute.expenses),
-              onTapNetBalance: () => nav.setRoute(AppRoute.accounting),
-              onTapInvestments: () => nav.setRoute(AppRoute.fintech),
-              onTapPeople: () => nav.setRoute(AppRoute.people),
-              onTapSegregations: () => nav.setRoute(AppRoute.segregation),
-            ).animate().fadeIn(duration: 380.ms, delay: 50.ms),
-            const SizedBox(height: 28),
+            if (activeTab == 1) ...[
+              const CashFlowInsightsView(),
+              SizedBox(height: isMobile ? 110 : 36),
+            ] else ...[
+              // 2. Section A (Midnight-Navy Financial Hero) & Section B (Supporting Counts)
+              DashboardKpiSection(
+                screenWidth: screenWidth,
+                snapshot: snapshot,
+                onTapIncome: () => nav.setRoute(AppRoute.income),
+                onTapExpenses: () => nav.setRoute(AppRoute.expenses),
+                onTapNetBalance: () => nav.setRoute(AppRoute.accounting),
+                onTapInvestments: () => nav.setRoute(AppRoute.fintech),
+                onTapPeople: () => nav.setRoute(AppRoute.people),
+                onTapSegregations: () => nav.setRoute(AppRoute.segregation),
+              ).animate().fadeIn(duration: 380.ms, delay: 50.ms),
+              const SizedBox(height: 28),
 
-            // 3. Asymmetric Financial Analytics Center
-            FinancialAnalyticsCenter(
-              snapshot: snapshot,
-              monthsWindow: _analyticsMonthsWindow,
-              onMonthsWindowChanged: (m) =>
-                  setState(() => _analyticsMonthsWindow = m),
-              onNavigateExpenses: () => nav.setRoute(AppRoute.expenses),
-              onNavigateGoalBuckets: () => nav.setRoute(AppRoute.goalBuckets),
-              onNavigateSegregation: () => nav.setRoute(AppRoute.segregation),
-              onNavigateWallet: () => nav.setRoute(AppRoute.wallet),
-            ).animate().fadeIn(duration: 420.ms, delay: 90.ms),
-            const SizedBox(height: 28),
+              // 3. Asymmetric Financial Analytics Center
+              FinancialAnalyticsCenter(
+                snapshot: snapshot,
+                monthsWindow: _analyticsMonthsWindow,
+                onMonthsWindowChanged: (m) =>
+                    setState(() => _analyticsMonthsWindow = m),
+                onNavigateExpenses: () => nav.setRoute(AppRoute.expenses),
+                onNavigateGoalBuckets: () => nav.setRoute(AppRoute.goalBuckets),
+                onNavigateSegregation: () => nav.setRoute(AppRoute.segregation),
+                onNavigateWallet: () => nav.setRoute(AppRoute.wallet),
+              ).animate().fadeIn(duration: 420.ms, delay: 90.ms),
+              const SizedBox(height: 28),
 
-            // 4. Quick Action Center
-            DashboardQuickActionCenter(
-              searchQuery: _searchController.text,
-              onAddIncome: () => _openTransactionModal(TransactionType.income),
-              onAddExpense: () =>
-                  _openTransactionModal(TransactionType.expense),
-              onTapStock: () => nav.setRoute(AppRoute.stock),
-              onTapPeople: () => nav.setRoute(AppRoute.people),
-              onTapExpenses: () => nav.setRoute(AppRoute.expenses),
-              onTapBudgets: () => nav.setRoute(AppRoute.accounting),
-              onTapSplitCollect: () => nav.setRoute(AppRoute.splitCollect),
-              onTapSegregation: () => nav.setRoute(AppRoute.segregation),
-              onManageShortcuts: _openCustomizeDialog,
-            ).animate().fadeIn(duration: 420.ms, delay: 130.ms),
-            const SizedBox(height: 28),
-
-            // 5. Lower Body: Modules & Management Suite + Fund Segregation & Bills Banner
-            if (isMobile) ...[
-              DashboardModulesSuitePanel(
-                isMobile: isMobile,
+              // 4. Quick Action Center
+              DashboardQuickActionCenter(
                 searchQuery: _searchController.text,
+                onAddIncome: () =>
+                    _openTransactionModal(TransactionType.income),
+                onAddExpense: () =>
+                    _openTransactionModal(TransactionType.expense),
                 onTapStock: () => nav.setRoute(AppRoute.stock),
                 onTapPeople: () => nav.setRoute(AppRoute.people),
-                onTapFinance: () => nav.setRoute(AppRoute.accounting),
-              ).animate().fadeIn(duration: 420.ms, delay: 190.ms),
-              const SizedBox(height: 18),
-              DashboardFundSegregationPanel(
-                isMobile: isMobile,
-                onManage: () => nav.setRoute(AppRoute.segregation),
-              ).animate().fadeIn(duration: 420.ms, delay: 220.ms),
-              const SizedBox(height: 18),
-              DashboardPersonalizedBillsBanner(
-                isMobile: isMobile,
-                onViewJointExpenses: () => nav.setRoute(AppRoute.splitCollect),
-              ).animate().fadeIn(duration: 420.ms, delay: 250.ms),
-            ] else ...[
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    flex: 6,
-                    child: DashboardModulesSuitePanel(
-                      isMobile: isMobile,
-                      searchQuery: _searchController.text,
-                      onTapStock: () => nav.setRoute(AppRoute.stock),
-                      onTapPeople: () => nav.setRoute(AppRoute.people),
-                      onTapFinance: () => nav.setRoute(AppRoute.accounting),
-                    ).animate().fadeIn(duration: 420.ms, delay: 190.ms),
-                  ),
-                  const SizedBox(width: 22),
-                  Expanded(
-                    flex: 4,
-                    child: Column(
-                      children: [
-                        DashboardFundSegregationPanel(
-                          isMobile: isMobile,
-                          onManage: () => nav.setRoute(AppRoute.segregation),
-                        ).animate().fadeIn(duration: 420.ms, delay: 220.ms),
-                        const SizedBox(height: 20),
-                        DashboardPersonalizedBillsBanner(
-                          isMobile: isMobile,
-                          onViewJointExpenses: () =>
-                              nav.setRoute(AppRoute.splitCollect),
-                        ).animate().fadeIn(duration: 420.ms, delay: 250.ms),
-                      ],
+                onTapExpenses: () => nav.setRoute(AppRoute.expenses),
+                onTapBudgets: () => nav.setRoute(AppRoute.accounting),
+                onTapSplitCollect: () => nav.setRoute(AppRoute.splitCollect),
+                onTapSegregation: () => nav.setRoute(AppRoute.segregation),
+                onManageShortcuts: _openCustomizeDialog,
+              ).animate().fadeIn(duration: 420.ms, delay: 130.ms),
+              const SizedBox(height: 28),
+
+              // 5. Lower Body: Modules & Management Suite + Fund Segregation & Bills Banner
+              if (isMobile) ...[
+                DashboardModulesSuitePanel(
+                  isMobile: isMobile,
+                  searchQuery: _searchController.text,
+                  onTapStock: () => nav.setRoute(AppRoute.stock),
+                  onTapPeople: () => nav.setRoute(AppRoute.people),
+                  onTapFinance: () => nav.setRoute(AppRoute.accounting),
+                ).animate().fadeIn(duration: 420.ms, delay: 190.ms),
+                const SizedBox(height: 18),
+                DashboardFundSegregationPanel(
+                  isMobile: isMobile,
+                  onManage: () => nav.setRoute(AppRoute.segregation),
+                ).animate().fadeIn(duration: 420.ms, delay: 220.ms),
+                const SizedBox(height: 18),
+                DashboardPersonalizedBillsBanner(
+                  isMobile: isMobile,
+                  onViewJointExpenses: () =>
+                      nav.setRoute(AppRoute.splitCollect),
+                ).animate().fadeIn(duration: 420.ms, delay: 250.ms),
+              ] else ...[
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      flex: 6,
+                      child: DashboardModulesSuitePanel(
+                        isMobile: isMobile,
+                        searchQuery: _searchController.text,
+                        onTapStock: () => nav.setRoute(AppRoute.stock),
+                        onTapPeople: () => nav.setRoute(AppRoute.people),
+                        onTapFinance: () => nav.setRoute(AppRoute.accounting),
+                      ).animate().fadeIn(duration: 420.ms, delay: 190.ms),
                     ),
-                  ),
-                ],
-              ),
+                    const SizedBox(width: 22),
+                    Expanded(
+                      flex: 4,
+                      child: Column(
+                        children: [
+                          DashboardFundSegregationPanel(
+                            isMobile: isMobile,
+                            onManage: () => nav.setRoute(AppRoute.segregation),
+                          ).animate().fadeIn(duration: 420.ms, delay: 220.ms),
+                          const SizedBox(height: 20),
+                          DashboardPersonalizedBillsBanner(
+                            isMobile: isMobile,
+                            onViewJointExpenses: () =>
+                                nav.setRoute(AppRoute.splitCollect),
+                          ).animate().fadeIn(duration: 420.ms, delay: 250.ms),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ],
             SizedBox(height: isMobile ? 110 : 36),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDashboardTabBar(int activeTab, NavigationNotifier nav) {
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: DashboardTheme.border),
+      ),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _DashboardTabPill(
+              label: 'Overview',
+              icon: LucideIcons.layoutDashboard,
+              isSelected: activeTab == 0,
+              onTap: () => nav.setDashboardTab(0),
+            ),
+            const SizedBox(width: 4),
+            _DashboardTabPill(
+              label: 'Cash Flow Insights',
+              icon: LucideIcons.activity,
+              isSelected: activeTab == 1,
+              onTap: () => nav.setDashboardTab(1),
+            ),
           ],
         ),
       ),
@@ -322,6 +370,54 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
           ),
         ],
       ],
+    );
+  }
+}
+
+class _DashboardTabPill extends StatelessWidget {
+  final String label;
+  final IconData icon;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  const _DashboardTabPill({
+    required this.label,
+    required this.icon,
+    required this.isSelected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: isSelected ? DashboardTheme.primaryEmerald : Colors.transparent,
+      borderRadius: BorderRadius.circular(9),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(9),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                icon,
+                size: 15,
+                color: isSelected ? Colors.white : DashboardTheme.textSecondary,
+              ),
+              const SizedBox(width: 7),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
+                  color: isSelected ? Colors.white : DashboardTheme.textPrimary,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

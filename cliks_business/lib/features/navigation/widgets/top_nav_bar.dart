@@ -268,7 +268,7 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
                                 case AppRoute.planner:
                                   return 'Planner';
                                 case AppRoute.cashFlowHeatmap:
-                                  return 'Cash Flow Heatmap';
+                                  return 'Books Console';
                                 case AppRoute.financialTools:
                                 case AppRoute.financialSimulator:
                                 case AppRoute.inflationCalculator:
