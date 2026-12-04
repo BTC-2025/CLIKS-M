@@ -446,6 +446,21 @@ class Sidebar extends ConsumerWidget {
                     },
                   ),
                   _SidebarItem(
+                    icon: LucideIcons.graduationCap,
+                    label: 'Education Fee & Semester Planner',
+                    isSelected:
+                        navigation.currentRoute == AppRoute.educationPlanner,
+                    onTap: () {
+                      final scaffold = Scaffold.maybeOf(context);
+                      if (scaffold != null && scaffold.isDrawerOpen) {
+                        Navigator.pop(context);
+                      }
+                      ref
+                          .read(navigationProvider.notifier)
+                          .setRoute(AppRoute.educationPlanner);
+                    },
+                  ),
+                  _SidebarItem(
                     icon: LucideIcons.gitPullRequest,
                     label: 'Split & Collect',
                     isSelected:
@@ -768,6 +783,15 @@ class Sidebar extends ConsumerWidget {
                         .setRoute(AppRoute.financialTools),
                   ),
                   _buildMacOSItem(
+                    icon: LucideIcons.graduationCap,
+                    label: 'Education Fee & Semester Planner',
+                    isSelected:
+                        navigation.currentRoute == AppRoute.educationPlanner,
+                    onTap: () => ref
+                        .read(navigationProvider.notifier)
+                        .setRoute(AppRoute.educationPlanner),
+                  ),
+                  _buildMacOSItem(
                     icon: LucideIcons.gitPullRequest,
                     label: 'Split & Collect',
                     isSelected:
@@ -800,14 +824,6 @@ class Sidebar extends ConsumerWidget {
                     onTap: () => ref
                         .read(navigationProvider.notifier)
                         .setRoute(AppRoute.tradingDocs),
-                  ),
-                  _buildMacOSItem(
-                    icon: LucideIcons.sparkles,
-                    label: 'Refer & Earn',
-                    isSelected: navigation.currentRoute == AppRoute.referral,
-                    onTap: () => ref
-                        .read(navigationProvider.notifier)
-                        .setRoute(AppRoute.referral),
                   ),
                 ] else if (navigation.currentModule == AppModule.profile) ...[
                   _buildMacOSItem(

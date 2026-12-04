@@ -63,6 +63,7 @@ import '../billing/pages/documents_page.dart';
 import '../billing/pages/subscription_vault_page.dart';
 import '../payments/pages/cash_flow_heatmap_page.dart';
 import '../payments/financial_tools/financial_tools_page.dart';
+import '../payments/education_planner/education_planner_page.dart';
 import '../purchases/pages/purchase_invoice_page.dart';
 import '../purchases/pages/suppliers_page.dart';
 import '../purchases/pages/register_supplier_page.dart';
@@ -1155,6 +1156,8 @@ class _ShellLayoutState extends ConsumerState<ShellLayout> {
         return DocumentsPage(key: ValueKey(route));
       case AppRoute.cashFlowHeatmap:
         return CashFlowHeatmapPage(key: ValueKey(route));
+      case AppRoute.educationPlanner:
+        return EducationPlannerPage(key: ValueKey(route));
       case AppRoute.financialTools:
       case AppRoute.financialSimulator:
       case AppRoute.inflationCalculator:

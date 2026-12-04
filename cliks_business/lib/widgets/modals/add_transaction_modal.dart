@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../core/theme/app_colors.dart';
+import '../../data/expense_provider.dart';
 import '../../data/income_provider.dart';
 
 enum TransactionType { income, expense }
@@ -149,7 +150,8 @@ class _AddTransactionModalState extends ConsumerState<AddTransactionModal> {
         notes: _notesController.text.trim().isEmpty
             ? null
             : _notesController.text.trim(),
-        isRecurring: _selectedCategory == 'Client Retainer' ||
+        isRecurring:
+            _selectedCategory == 'Client Retainer' ||
             _selectedCategory == 'Salary',
       );
       ref.read(incomeEntriesProvider.notifier).addRecord(newRecord);
@@ -161,6 +163,18 @@ class _AddTransactionModalState extends ConsumerState<AddTransactionModal> {
         ),
       );
     } else {
+      final newExpense = ExpenseRecord(
+        id: DateTime.now().millisecondsSinceEpoch.toString(),
+        description: title,
+        amount: amount,
+        category: _selectedCategory,
+        date: _selectedDate,
+        paymentMode: _selectedPaymentMode,
+        notes: _notesController.text.trim().isEmpty
+            ? null
+            : _notesController.text.trim(),
+      );
+      ref.read(expenseEntriesProvider.notifier).addRecord(newExpense);
       Navigator.of(context).pop();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -174,10 +188,12 @@ class _AddTransactionModalState extends ConsumerState<AddTransactionModal> {
   @override
   Widget build(BuildContext context) {
     final isIncome = _currentType == TransactionType.income;
-    final primaryColor =
-        isIncome ? const Color(0xFF059669) : const Color(0xFFDC2626);
-    final headerTextColor =
-        isIncome ? const Color(0xFF064E3B) : const Color(0xFFDC2626);
+    final primaryColor = isIncome
+        ? const Color(0xFF059669)
+        : const Color(0xFFDC2626);
+    final headerTextColor = isIncome
+        ? const Color(0xFF064E3B)
+        : const Color(0xFFDC2626);
 
     final dateStr =
         '${_selectedDate.day.toString().padLeft(2, '0')}/${_selectedDate.month.toString().padLeft(2, '0')}/${_selectedDate.year}';
@@ -353,10 +369,14 @@ class _AddTransactionModalState extends ConsumerState<AddTransactionModal> {
                   hintText: isIncome
                       ? 'e.g. Client Payment, Product Sales, Salary'
                       : 'e.g. Office Rent, Hardware Supplies, Tea',
-                  hintStyle:
-                      TextStyle(fontSize: 13, color: Colors.grey.shade400),
-                  contentPadding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  hintStyle: TextStyle(
+                    fontSize: 13,
+                    color: Colors.grey.shade400,
+                  ),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
+                  ),
                   filled: true,
                   fillColor: Colors.white,
                   enabledBorder: OutlineInputBorder(
@@ -392,26 +412,36 @@ class _AddTransactionModalState extends ConsumerState<AddTransactionModal> {
                         TextField(
                           controller: _amountController,
                           keyboardType: const TextInputType.numberWithOptions(
-                              decimal: true),
+                            decimal: true,
+                          ),
                           style: const TextStyle(
-                              fontSize: 13.5, fontWeight: FontWeight.w600),
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w600,
+                          ),
                           decoration: InputDecoration(
                             hintText: '0.00',
                             hintStyle: TextStyle(
-                                fontSize: 13, color: Colors.grey.shade400),
+                              fontSize: 13,
+                              color: Colors.grey.shade400,
+                            ),
                             contentPadding: const EdgeInsets.symmetric(
-                                horizontal: 14, vertical: 12),
+                              horizontal: 14,
+                              vertical: 12,
+                            ),
                             filled: true,
                             fillColor: Colors.white,
                             enabledBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(10),
-                              borderSide:
-                                  const BorderSide(color: Color(0xFFE2E8F0)),
+                              borderSide: const BorderSide(
+                                color: Color(0xFFE2E8F0),
+                              ),
                             ),
                             focusedBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(10),
-                              borderSide:
-                                  BorderSide(color: primaryColor, width: 1.5),
+                              borderSide: BorderSide(
+                                color: primaryColor,
+                                width: 1.5,
+                              ),
                             ),
                           ),
                         ),
@@ -442,19 +472,27 @@ class _AddTransactionModalState extends ConsumerState<AddTransactionModal> {
                             decoration: BoxDecoration(
                               color: Colors.white,
                               borderRadius: BorderRadius.circular(10),
-                              border:
-                                  Border.all(color: const Color(0xFFE2E8F0)),
+                              border: Border.all(
+                                color: const Color(0xFFE2E8F0),
+                              ),
                             ),
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                Text(
-                                  dateStr,
-                                  style: const TextStyle(
-                                    fontSize: 13.5,
-                                    color: AppColors.darkText,
+                                Flexible(
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    alignment: Alignment.centerLeft,
+                                    child: Text(
+                                      dateStr,
+                                      style: const TextStyle(
+                                        fontSize: 13.5,
+                                        color: AppColors.darkText,
+                                      ),
+                                    ),
                                   ),
                                 ),
+                                const SizedBox(width: 6),
                                 const Icon(
                                   LucideIcons.calendar,
                                   size: 16,
@@ -495,32 +533,36 @@ class _AddTransactionModalState extends ConsumerState<AddTransactionModal> {
                           decoration: BoxDecoration(
                             color: Colors.white,
                             borderRadius: BorderRadius.circular(10),
-                            border:
-                                Border.all(color: const Color(0xFFE2E8F0)),
+                            border: Border.all(color: const Color(0xFFE2E8F0)),
                           ),
                           child: DropdownButtonHideUnderline(
                             child: DropdownButton<String>(
                               value: _selectedCategory,
                               isExpanded: true,
-                              icon: const Icon(LucideIcons.chevronDown,
-                                  size: 14, color: Color(0xFF64748B)),
+                              icon: const Icon(
+                                LucideIcons.chevronDown,
+                                size: 14,
+                                color: Color(0xFF64748B),
+                              ),
                               style: const TextStyle(
                                 fontSize: 13,
                                 color: AppColors.darkText,
                                 fontWeight: FontWeight.w500,
                               ),
-                              items: (isIncome
-                                      ? _incomeCategories
-                                      : _expenseCategories)
-                                  .map((cat) {
-                                return DropdownMenuItem<String>(
-                                  value: cat,
-                                  child: Text(
-                                    cat,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                );
-                              }).toList(),
+                              items:
+                                  (isIncome
+                                          ? _incomeCategories
+                                          : _expenseCategories)
+                                      .map((cat) {
+                                        return DropdownMenuItem<String>(
+                                          value: cat,
+                                          child: Text(
+                                            cat,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        );
+                                      })
+                                      .toList(),
                               onChanged: (val) {
                                 if (val != null) {
                                   setState(() => _selectedCategory = val);
@@ -553,15 +595,17 @@ class _AddTransactionModalState extends ConsumerState<AddTransactionModal> {
                           decoration: BoxDecoration(
                             color: Colors.white,
                             borderRadius: BorderRadius.circular(10),
-                            border:
-                                Border.all(color: const Color(0xFFE2E8F0)),
+                            border: Border.all(color: const Color(0xFFE2E8F0)),
                           ),
                           child: DropdownButtonHideUnderline(
                             child: DropdownButton<String>(
                               value: _selectedPaymentMode,
                               isExpanded: true,
-                              icon: const Icon(LucideIcons.chevronDown,
-                                  size: 14, color: Color(0xFF64748B)),
+                              icon: const Icon(
+                                LucideIcons.chevronDown,
+                                size: 14,
+                                color: Color(0xFF64748B),
+                              ),
                               style: const TextStyle(
                                 fontSize: 13,
                                 color: AppColors.darkText,
@@ -603,10 +647,14 @@ class _AddTransactionModalState extends ConsumerState<AddTransactionModal> {
                 style: const TextStyle(fontSize: 13.5),
                 decoration: InputDecoration(
                   hintText: 'e.g. Transaction ID, receipt #, or remark',
-                  hintStyle:
-                      TextStyle(fontSize: 13, color: Colors.grey.shade400),
-                  contentPadding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  hintStyle: TextStyle(
+                    fontSize: 13,
+                    color: Colors.grey.shade400,
+                  ),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
+                  ),
                   filled: true,
                   fillColor: Colors.white,
                   enabledBorder: OutlineInputBorder(

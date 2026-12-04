@@ -145,6 +145,7 @@ void main() {
         expect(find.text('Planner'), findsOneWidget);
         expect(find.text('Cash Flow Heatmap'), findsOneWidget);
         expect(find.text('Financial Tools'), findsOneWidget);
+        expect(find.text('Education Fee & Semester Planner'), findsOneWidget);
         expect(find.text('Split & Collect'), findsOneWidget);
         expect(find.text('People'), findsOneWidget);
         expect(find.text('Refer & Earn'), findsOneWidget);
@@ -185,6 +186,17 @@ void main() {
         expect(find.text('Finance'), findsNothing);
         expect(find.text('Stock'), findsNothing);
         expect(find.text('Track'), findsNothing);
+        expect(find.text('Refer & Earn'), findsOneWidget);
+
+        // Switching to Social confirms top duplicate Refer & Earn is removed (only bottom one remains)
+        container
+            .read(navigationProvider.notifier)
+            .setModuleAndRoute(AppModule.social, AppRoute.betaClub);
+        await tester.pumpAndSettle();
+        expect(find.text('Partner Launch Desk'), findsOneWidget);
+        expect(find.text('Trading Docs'), findsOneWidget);
+        expect(find.text('Refer & Earn'), findsOneWidget);
+
         container
             .read(navigationProvider.notifier)
             .setRoute(AppRoute.financialTools);

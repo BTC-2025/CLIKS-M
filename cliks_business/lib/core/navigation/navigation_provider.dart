@@ -85,6 +85,7 @@ enum AppRoute {
   noSpendChallenge,
   cashFlowHeatmap,
   financialTools,
+  educationPlanner,
   // Legacy enum values kept only for compatibility redirects into AppRoute.financialTools.
   financialSimulator,
   inflationCalculator,
@@ -156,6 +157,7 @@ class NavigationNotifier extends StateNotifier<NavigationState> {
       case AppRoute.planner:
       case AppRoute.cashFlowHeatmap:
       case AppRoute.financialTools:
+      case AppRoute.educationPlanner:
       case AppRoute.splitCollect:
       case AppRoute.people:
       case AppRoute.financialSimulator:

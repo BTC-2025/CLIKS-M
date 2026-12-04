@@ -4,8 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/navigation/navigation_provider.dart';
-import '../../../widgets/modals/finance_modals.dart';
-import '../../billing/providers/expenses_provider.dart';
+import '../../../widgets/modals/add_transaction_modal.dart';
 import '../../billing/providers/mobile_pos_header_provider.dart';
 import 'macos_right_utility_rail.dart';
 import 'macos_account_menu_card.dart';
@@ -278,6 +277,8 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
                                 case AppRoute.sipCalculator:
                                 case AppRoute.personalDocumentVault:
                                   return 'Financial Tools';
+                                case AppRoute.educationPlanner:
+                                  return 'Education Fee & Semester Planner';
                                 case AppRoute.track:
                                   return 'Money Tracker';
                                 case AppRoute.goalBuckets:
@@ -1195,34 +1196,14 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
   }
 
   Widget _buildExpenseHeaderActionButton(BuildContext context, WidgetRef ref) {
-    final activeTab = ref.watch(expenseActiveTabProvider);
-    String label = 'Record';
-    IconData icon = LucideIcons.plus;
-    VoidCallback onTap = () =>
-        _openExpenseModal(context, const RecordExpenseModal());
-
-    switch (activeTab) {
-      case 1:
-        label = 'Add Subs';
-        icon = LucideIcons.plus;
-        onTap = () =>
-            _openExpenseModal(context, const AddRecurringSubscriptionModal());
-        break;
-      case 2:
-        label = 'Set Budget';
-        icon = LucideIcons.sliders;
-        onTap = () => _openExpenseModal(context, const SetTeamBudgetModal());
-        break;
-      case 3:
-        label = 'Lodge Claim';
-        icon = LucideIcons.filePlus;
-        onTap = () => _openExpenseModal(context, const LodgeStaffClaimModal());
-        break;
-      default:
-        label = 'Record';
-        icon = LucideIcons.plus;
-        onTap = () => _openExpenseModal(context, const RecordExpenseModal());
-        break;
+    const String label = 'Add Expense';
+    const IconData icon = LucideIcons.plus;
+    void onTap() {
+      showDialog<void>(
+        context: context,
+        builder: (_) =>
+            const AddTransactionModal(initialType: TransactionType.expense),
+      );
     }
 
     return Container(
@@ -1272,15 +1253,6 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
           ),
         ),
       ),
-    );
-  }
-
-  void _openExpenseModal(BuildContext context, Widget modal) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => modal,
     );
   }
 
