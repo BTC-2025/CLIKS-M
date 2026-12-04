@@ -393,7 +393,7 @@ void main() {
     );
 
     testWidgets(
-      'Payments Desktop Sidebar & Mobile Drawer navigate to AppRoute.sipCalculator',
+      'Payments Desktop Sidebar & Mobile Drawer navigate to consolidated AppRoute.financialTools',
       (tester) async {
         tester.view.physicalSize = const Size(1280, 800);
         tester.view.devicePixelRatio = 1.0;
@@ -426,21 +426,13 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        await tester.scrollUntilVisible(
-          find.text('SIP & Compound Interest Calculator'),
-          80.0,
-          scrollable: find.byType(Scrollable).first,
-        );
-        await tester.ensureVisible(
-          find.text('SIP & Compound Interest Calculator'),
-        );
-        await tester.pumpAndSettle();
-        expect(find.text('SIP & Compound Interest Calculator'), findsOneWidget);
-        await tester.tap(find.text('SIP & Compound Interest Calculator'));
+        expect(find.text('SIP & Compound Interest Calculator'), findsNothing);
+        expect(find.text('Financial Tools'), findsOneWidget);
+        await tester.tap(find.text('Financial Tools'));
         await tester.pumpAndSettle();
         expect(
           container.read(navigationProvider).currentRoute,
-          AppRoute.sipCalculator,
+          AppRoute.financialTools,
         );
         expect(
           container.read(navigationProvider).currentModule,
@@ -465,21 +457,13 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        await tester.scrollUntilVisible(
-          find.text('SIP & Compound Interest Calculator'),
-          80.0,
-          scrollable: find.byType(Scrollable).first,
-        );
-        await tester.ensureVisible(
-          find.text('SIP & Compound Interest Calculator'),
-        );
-        await tester.pumpAndSettle();
-        expect(find.text('SIP & Compound Interest Calculator'), findsOneWidget);
-        await tester.tap(find.text('SIP & Compound Interest Calculator'));
+        expect(find.text('SIP & Compound Interest Calculator'), findsNothing);
+        expect(find.text('Financial Tools'), findsOneWidget);
+        await tester.tap(find.text('Financial Tools'));
         await tester.pumpAndSettle();
         expect(
           mobileContainer.read(navigationProvider).currentRoute,
-          AppRoute.sipCalculator,
+          AppRoute.financialTools,
         );
       },
     );

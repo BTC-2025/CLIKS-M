@@ -488,7 +488,7 @@ void main() {
     );
 
     testWidgets(
-      'Payments Desktop Sidebar & Mobile Drawer both navigate to AppRoute.financialSimulator',
+      'Payments Desktop Sidebar & Mobile Drawer navigate to consolidated AppRoute.financialTools',
       (tester) async {
         // Desktop Sidebar check
         tester.view.physicalSize = const Size(1280, 800);
@@ -522,16 +522,26 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.text('Financial Simulator'), findsOneWidget);
-        await tester.tap(find.text('Financial Simulator'));
+        expect(find.text('Financial Simulator'), findsNothing);
+        expect(find.text('Financial Tools'), findsOneWidget);
+        await tester.tap(find.text('Financial Tools'));
         await tester.pumpAndSettle();
         expect(
           container.read(navigationProvider).currentRoute,
-          AppRoute.financialSimulator,
+          AppRoute.financialTools,
         );
         expect(
           container.read(navigationProvider).currentModule,
           AppModule.payments,
+        );
+
+        // Legacy route redirects into Financial Tools Hub
+        container
+            .read(navigationProvider.notifier)
+            .setRoute(AppRoute.financialSimulator);
+        expect(
+          container.read(navigationProvider).currentRoute,
+          AppRoute.financialTools,
         );
 
         // Mobile Drawer check
@@ -553,12 +563,13 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.text('Financial Simulator'), findsOneWidget);
-        await tester.tap(find.text('Financial Simulator'));
+        expect(find.text('Financial Simulator'), findsNothing);
+        expect(find.text('Financial Tools'), findsOneWidget);
+        await tester.tap(find.text('Financial Tools'));
         await tester.pumpAndSettle();
         expect(
           mobileContainer.read(navigationProvider).currentRoute,
-          AppRoute.financialSimulator,
+          AppRoute.financialTools,
         );
       },
     );

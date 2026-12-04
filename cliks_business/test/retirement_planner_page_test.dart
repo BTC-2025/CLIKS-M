@@ -383,7 +383,7 @@ void main() {
     );
 
     testWidgets(
-      'Payments Desktop Sidebar & Mobile Drawer navigate to AppRoute.retirementPlanner',
+      'Payments Desktop Sidebar & Mobile Drawer navigate to consolidated AppRoute.financialTools',
       (tester) async {
         tester.view.physicalSize = const Size(1280, 800);
         tester.view.devicePixelRatio = 1.0;
@@ -416,12 +416,13 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.text('Retirement & Future Wealth Planner'), findsOneWidget);
-        await tester.tap(find.text('Retirement & Future Wealth Planner'));
+        expect(find.text('Retirement & Future Wealth Planner'), findsNothing);
+        expect(find.text('Financial Tools'), findsOneWidget);
+        await tester.tap(find.text('Financial Tools'));
         await tester.pumpAndSettle();
         expect(
           container.read(navigationProvider).currentRoute,
-          AppRoute.retirementPlanner,
+          AppRoute.financialTools,
         );
         expect(
           container.read(navigationProvider).currentModule,
@@ -447,12 +448,13 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.text('Retirement & Future Wealth Planner'), findsOneWidget);
-        await tester.tap(find.text('Retirement & Future Wealth Planner'));
+        expect(find.text('Retirement & Future Wealth Planner'), findsNothing);
+        expect(find.text('Financial Tools'), findsOneWidget);
+        await tester.tap(find.text('Financial Tools'));
         await tester.pumpAndSettle();
         expect(
           mobileContainer.read(navigationProvider).currentRoute,
-          AppRoute.retirementPlanner,
+          AppRoute.financialTools,
         );
       },
     );

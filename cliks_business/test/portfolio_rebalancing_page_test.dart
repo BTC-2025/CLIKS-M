@@ -463,7 +463,7 @@ void main() {
     );
 
     testWidgets(
-      'Payments Desktop Sidebar & Mobile Drawer navigate to AppRoute.portfolioRebalancing',
+      'Payments Desktop Sidebar & Mobile Drawer navigate to consolidated AppRoute.financialTools',
       (tester) async {
         tester.view.physicalSize = const Size(1280, 800);
         tester.view.devicePixelRatio = 1.0;
@@ -496,12 +496,13 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.text('Portfolio Rebalancing Calculator'), findsOneWidget);
-        await tester.tap(find.text('Portfolio Rebalancing Calculator'));
+        expect(find.text('Portfolio Rebalancing Calculator'), findsNothing);
+        expect(find.text('Financial Tools'), findsOneWidget);
+        await tester.tap(find.text('Financial Tools'));
         await tester.pumpAndSettle();
         expect(
           container.read(navigationProvider).currentRoute,
-          AppRoute.portfolioRebalancing,
+          AppRoute.financialTools,
         );
         expect(
           container.read(navigationProvider).currentModule,
@@ -526,12 +527,13 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.text('Portfolio Rebalancing Calculator'), findsOneWidget);
-        await tester.tap(find.text('Portfolio Rebalancing Calculator'));
+        expect(find.text('Portfolio Rebalancing Calculator'), findsNothing);
+        expect(find.text('Financial Tools'), findsOneWidget);
+        await tester.tap(find.text('Financial Tools'));
         await tester.pumpAndSettle();
         expect(
           mobileContainer.read(navigationProvider).currentRoute,
-          AppRoute.portfolioRebalancing,
+          AppRoute.financialTools,
         );
       },
     );

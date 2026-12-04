@@ -608,7 +608,7 @@ void main() {
     );
 
     testWidgets(
-      'Payments Desktop Sidebar & Mobile Drawer navigate to AppRoute.personalDocumentVault',
+      'Payments Desktop Sidebar & Mobile Drawer navigate to consolidated AppRoute.financialTools',
       (tester) async {
         tester.view.physicalSize = const Size(1280, 800);
         tester.view.devicePixelRatio = 1.0;
@@ -641,19 +641,14 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        await tester.scrollUntilVisible(
-          find.text('Personal Document Vault'),
-          80.0,
-          scrollable: find.byType(Scrollable).first,
-        );
-        await tester.ensureVisible(find.text('Personal Document Vault'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Personal Document Vault'));
+        expect(find.text('Personal Document Vault'), findsNothing);
+        expect(find.text('Financial Tools'), findsOneWidget);
+        await tester.tap(find.text('Financial Tools'));
         await tester.pumpAndSettle();
 
         expect(
           desktopContainer.read(navigationProvider).currentRoute,
-          AppRoute.personalDocumentVault,
+          AppRoute.financialTools,
         );
         expect(
           desktopContainer.read(navigationProvider).currentModule,
@@ -679,19 +674,14 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        await tester.scrollUntilVisible(
-          find.text('Personal Document Vault'),
-          80.0,
-          scrollable: find.byType(Scrollable).first,
-        );
-        await tester.ensureVisible(find.text('Personal Document Vault'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Personal Document Vault'));
+        expect(find.text('Personal Document Vault'), findsNothing);
+        expect(find.text('Financial Tools'), findsOneWidget);
+        await tester.tap(find.text('Financial Tools'));
         await tester.pumpAndSettle();
 
         expect(
           mobileContainer.read(navigationProvider).currentRoute,
-          AppRoute.personalDocumentVault,
+          AppRoute.financialTools,
         );
         expect(
           mobileContainer.read(navigationProvider).currentModule,

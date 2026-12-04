@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../features/payments/financial_tools/navigation/financial_tools_route.dart';
+
 enum AppModule { books, payments, social, profile }
 
 enum AppRoute {
@@ -82,6 +84,8 @@ enum AppRoute {
   gratitudeJournal,
   noSpendChallenge,
   cashFlowHeatmap,
+  financialTools,
+  // Legacy enum values kept only for compatibility redirects into AppRoute.financialTools.
   financialSimulator,
   inflationCalculator,
   retirementPlanner,
@@ -96,16 +100,26 @@ enum AppRoute {
 class NavigationState {
   final AppModule currentModule;
   final AppRoute currentRoute;
+  final FinancialToolId? financialToolTarget;
 
   NavigationState({
     this.currentModule = AppModule.books,
     this.currentRoute = AppRoute.dashboard,
+    this.financialToolTarget,
   });
 
-  NavigationState copyWith({AppModule? currentModule, AppRoute? currentRoute}) {
+  NavigationState copyWith({
+    AppModule? currentModule,
+    AppRoute? currentRoute,
+    FinancialToolId? financialToolTarget,
+    bool clearFinancialToolTarget = false,
+  }) {
     return NavigationState(
       currentModule: currentModule ?? this.currentModule,
       currentRoute: currentRoute ?? this.currentRoute,
+      financialToolTarget: clearFinancialToolTarget
+          ? null
+          : (financialToolTarget ?? this.financialToolTarget),
     );
   }
 }
@@ -117,7 +131,23 @@ class NavigationNotifier extends StateNotifier<NavigationState> {
     state = state.copyWith(currentModule: module);
   }
 
+  /// Opens the consolidated Financial Tools Hub at its dashboard or a specific tool.
+  void openFinancialTool([FinancialToolId? toolId]) {
+    state = state.copyWith(
+      currentModule: AppModule.payments,
+      currentRoute: AppRoute.financialTools,
+      financialToolTarget: toolId,
+      clearFinancialToolTarget: toolId == null,
+    );
+  }
+
   void setRoute(AppRoute route) {
+    final compatibilityTool = _legacyToolForRoute(route);
+    if (compatibilityTool != null) {
+      openFinancialTool(compatibilityTool);
+      return;
+    }
+
     AppModule module = state.currentModule;
     switch (route) {
       case AppRoute.wallet:
@@ -125,6 +155,7 @@ class NavigationNotifier extends StateNotifier<NavigationState> {
       case AppRoute.segregation:
       case AppRoute.planner:
       case AppRoute.cashFlowHeatmap:
+      case AppRoute.financialTools:
       case AppRoute.financialSimulator:
       case AppRoute.inflationCalculator:
       case AppRoute.retirementPlanner:
@@ -154,7 +185,30 @@ class NavigationNotifier extends StateNotifier<NavigationState> {
         }
         break;
     }
-    state = state.copyWith(currentRoute: route, currentModule: module);
+    state = state.copyWith(
+      currentRoute: route,
+      currentModule: module,
+      clearFinancialToolTarget: true,
+    );
+  }
+
+  static FinancialToolId? _legacyToolForRoute(AppRoute route) {
+    switch (route) {
+      case AppRoute.financialSimulator:
+        return FinancialToolId.simulator;
+      case AppRoute.inflationCalculator:
+        return FinancialToolId.inflationCalculator;
+      case AppRoute.retirementPlanner:
+        return FinancialToolId.retirementPlanner;
+      case AppRoute.portfolioRebalancing:
+        return FinancialToolId.portfolioRebalancing;
+      case AppRoute.sipCalculator:
+        return FinancialToolId.sipCalculator;
+      case AppRoute.personalDocumentVault:
+        return FinancialToolId.documentVault;
+      default:
+        return null;
+    }
   }
 
   void setModuleAndRoute(AppModule module, AppRoute route) {

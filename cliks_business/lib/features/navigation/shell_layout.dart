@@ -62,12 +62,7 @@ import '../billing/pages/goal_buckets_page.dart';
 import '../billing/pages/documents_page.dart';
 import '../billing/pages/subscription_vault_page.dart';
 import '../payments/pages/cash_flow_heatmap_page.dart';
-import '../payments/pages/financial_simulator_page.dart';
-import '../payments/pages/inflation_calculator_page.dart';
-import '../payments/retirement_planner/presentation/pages/retirement_planner_page.dart';
-import '../payments/portfolio_rebalancing/presentation/pages/portfolio_rebalancing_page.dart';
-import '../payments/sip_calculator/presentation/pages/sip_calculator_page.dart';
-import '../payments/document_vault/presentation/pages/document_vault_page.dart';
+import '../payments/financial_tools/financial_tools_page.dart';
 import '../purchases/pages/purchase_invoice_page.dart';
 import '../purchases/pages/suppliers_page.dart';
 import '../purchases/pages/register_supplier_page.dart';
@@ -1160,47 +1155,22 @@ class _ShellLayoutState extends ConsumerState<ShellLayout> {
         return DocumentsPage(key: ValueKey(route));
       case AppRoute.cashFlowHeatmap:
         return CashFlowHeatmapPage(key: ValueKey(route));
+      case AppRoute.financialTools:
       case AppRoute.financialSimulator:
-        final activeAccountId = ref.watch(
-          activeAccountProvider.select((acc) => acc.id),
-        );
-        return FinancialSimulatorPage(
-          key: ValueKey('${route.name}_$activeAccountId'),
-        );
       case AppRoute.inflationCalculator:
-        final activeAccountId = ref.watch(
-          activeAccountProvider.select((acc) => acc.id),
-        );
-        return InflationCalculatorPage(
-          key: ValueKey('${route.name}_$activeAccountId'),
-        );
       case AppRoute.retirementPlanner:
-        final activeAccountId = ref.watch(
-          activeAccountProvider.select((acc) => acc.id),
-        );
-        return RetirementPlannerPage(
-          key: ValueKey('${route.name}_$activeAccountId'),
-        );
       case AppRoute.portfolioRebalancing:
-        final activeAccountId = ref.watch(
-          activeAccountProvider.select((acc) => acc.id),
-        );
-        return PortfolioRebalancingPage(
-          key: ValueKey('${route.name}_$activeAccountId'),
-        );
       case AppRoute.sipCalculator:
-        final activeAccountId = ref.watch(
-          activeAccountProvider.select((acc) => acc.id),
-        );
-        return SipCalculatorPage(
-          key: ValueKey('${route.name}_$activeAccountId'),
-        );
       case AppRoute.personalDocumentVault:
         final activeAccountId = ref.watch(
           activeAccountProvider.select((acc) => acc.id),
         );
-        return PersonalDocumentVaultPage(
-          key: ValueKey('${route.name}_$activeAccountId'),
+        final targetTool = ref.watch(
+          navigationProvider.select((n) => n.financialToolTarget),
+        );
+        return FinancialToolsPage(
+          key: ValueKey('financialTools_$activeAccountId'),
+          initialTool: targetTool,
         );
       default:
         return Center(

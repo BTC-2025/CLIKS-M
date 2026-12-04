@@ -609,9 +609,9 @@ class Sidebar extends ConsumerWidget {
                   ),
                   _SidebarItem(
                     icon: LucideIcons.calculator,
-                    label: 'Financial Simulator',
+                    label: 'Financial Tools',
                     isSelected:
-                        navigation.currentRoute == AppRoute.financialSimulator,
+                        navigation.currentRoute == AppRoute.financialTools,
                     onTap: () {
                       final scaffold = Scaffold.maybeOf(context);
                       if (scaffold != null && scaffold.isDrawerOpen) {
@@ -619,84 +619,7 @@ class Sidebar extends ConsumerWidget {
                       }
                       ref
                           .read(navigationProvider.notifier)
-                          .setRoute(AppRoute.financialSimulator);
-                    },
-                  ),
-                  _SidebarItem(
-                    icon: LucideIcons.percent,
-                    label: 'Inflation Impact Calculator',
-                    isSelected:
-                        navigation.currentRoute == AppRoute.inflationCalculator,
-                    onTap: () {
-                      final scaffold = Scaffold.maybeOf(context);
-                      if (scaffold != null && scaffold.isDrawerOpen) {
-                        Navigator.pop(context);
-                      }
-                      ref
-                          .read(navigationProvider.notifier)
-                          .setRoute(AppRoute.inflationCalculator);
-                    },
-                  ),
-                  _SidebarItem(
-                    icon: LucideIcons.landmark,
-                    label: 'Retirement & Future Wealth Planner',
-                    isSelected:
-                        navigation.currentRoute == AppRoute.retirementPlanner,
-                    onTap: () {
-                      final scaffold = Scaffold.maybeOf(context);
-                      if (scaffold != null && scaffold.isDrawerOpen) {
-                        Navigator.pop(context);
-                      }
-                      ref
-                          .read(navigationProvider.notifier)
-                          .setRoute(AppRoute.retirementPlanner);
-                    },
-                  ),
-                  _SidebarItem(
-                    icon: LucideIcons.scale,
-                    label: 'Portfolio Rebalancing Calculator',
-                    isSelected:
-                        navigation.currentRoute ==
-                        AppRoute.portfolioRebalancing,
-                    onTap: () {
-                      final scaffold = Scaffold.maybeOf(context);
-                      if (scaffold != null && scaffold.isDrawerOpen) {
-                        Navigator.pop(context);
-                      }
-                      ref
-                          .read(navigationProvider.notifier)
-                          .setRoute(AppRoute.portfolioRebalancing);
-                    },
-                  ),
-                  _SidebarItem(
-                    icon: LucideIcons.trendingUp,
-                    label: 'SIP & Compound Interest Calculator',
-                    isSelected:
-                        navigation.currentRoute == AppRoute.sipCalculator,
-                    onTap: () {
-                      final scaffold = Scaffold.maybeOf(context);
-                      if (scaffold != null && scaffold.isDrawerOpen) {
-                        Navigator.pop(context);
-                      }
-                      ref
-                          .read(navigationProvider.notifier)
-                          .setRoute(AppRoute.sipCalculator);
-                    },
-                  ),
-                  _SidebarItem(
-                    icon: LucideIcons.folderLock,
-                    label: 'Personal Document Vault',
-                    isSelected:
-                        navigation.currentRoute ==
-                        AppRoute.personalDocumentVault,
-                    onTap: () {
-                      final scaffold = Scaffold.maybeOf(context);
-                      if (scaffold != null && scaffold.isDrawerOpen) {
-                        Navigator.pop(context);
-                      }
-                      ref
-                          .read(navigationProvider.notifier)
-                          .setRoute(AppRoute.personalDocumentVault);
+                          .setRoute(AppRoute.financialTools);
                     },
                   ),
                 ] else if (navigation.currentModule == AppModule.social) ...[
@@ -1093,59 +1016,12 @@ class Sidebar extends ConsumerWidget {
                   ),
                   _buildMacOSItem(
                     icon: LucideIcons.calculator,
-                    label: 'Financial Simulator',
+                    label: 'Financial Tools',
                     isSelected:
-                        navigation.currentRoute == AppRoute.financialSimulator,
+                        navigation.currentRoute == AppRoute.financialTools,
                     onTap: () => ref
                         .read(navigationProvider.notifier)
-                        .setRoute(AppRoute.financialSimulator),
-                  ),
-                  _buildMacOSItem(
-                    icon: LucideIcons.percent,
-                    label: 'Inflation Impact Calculator',
-                    isSelected:
-                        navigation.currentRoute == AppRoute.inflationCalculator,
-                    onTap: () => ref
-                        .read(navigationProvider.notifier)
-                        .setRoute(AppRoute.inflationCalculator),
-                  ),
-                  _buildMacOSItem(
-                    icon: LucideIcons.landmark,
-                    label: 'Retirement & Future Wealth Planner',
-                    isSelected:
-                        navigation.currentRoute == AppRoute.retirementPlanner,
-                    onTap: () => ref
-                        .read(navigationProvider.notifier)
-                        .setRoute(AppRoute.retirementPlanner),
-                  ),
-                  _buildMacOSItem(
-                    icon: LucideIcons.scale,
-                    label: 'Portfolio Rebalancing Calculator',
-                    isSelected:
-                        navigation.currentRoute ==
-                        AppRoute.portfolioRebalancing,
-                    onTap: () => ref
-                        .read(navigationProvider.notifier)
-                        .setRoute(AppRoute.portfolioRebalancing),
-                  ),
-                  _buildMacOSItem(
-                    icon: LucideIcons.trendingUp,
-                    label: 'SIP & Compound Interest Calculator',
-                    isSelected:
-                        navigation.currentRoute == AppRoute.sipCalculator,
-                    onTap: () => ref
-                        .read(navigationProvider.notifier)
-                        .setRoute(AppRoute.sipCalculator),
-                  ),
-                  _buildMacOSItem(
-                    icon: LucideIcons.folderLock,
-                    label: 'Personal Document Vault',
-                    isSelected:
-                        navigation.currentRoute ==
-                        AppRoute.personalDocumentVault,
-                    onTap: () => ref
-                        .read(navigationProvider.notifier)
-                        .setRoute(AppRoute.personalDocumentVault),
+                        .setRoute(AppRoute.financialTools),
                   ),
                 ] else if (navigation.currentModule == AppModule.social) ...[
                   _buildMacOSItem(

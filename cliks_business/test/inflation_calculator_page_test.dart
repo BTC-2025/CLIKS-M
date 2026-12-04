@@ -418,7 +418,7 @@ void main() {
     );
 
     testWidgets(
-      'Payments Sidebar (Desktop & Mobile) navigates to AppRoute.inflationCalculator',
+      'Payments Sidebar (Desktop & Mobile) navigates to consolidated AppRoute.financialTools',
       (tester) async {
         tester.view.physicalSize = const Size(1280, 800);
         tester.view.devicePixelRatio = 1.0;
@@ -451,12 +451,13 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.text('Inflation Impact Calculator'), findsOneWidget);
-        await tester.tap(find.text('Inflation Impact Calculator'));
+        expect(find.text('Inflation Impact Calculator'), findsNothing);
+        expect(find.text('Financial Tools'), findsOneWidget);
+        await tester.tap(find.text('Financial Tools'));
         await tester.pumpAndSettle();
         expect(
           desktopContainer.read(navigationProvider).currentRoute,
-          AppRoute.inflationCalculator,
+          AppRoute.financialTools,
         );
         expect(
           desktopContainer.read(navigationProvider).currentModule,
@@ -482,12 +483,13 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.text('Inflation Impact Calculator'), findsOneWidget);
-        await tester.tap(find.text('Inflation Impact Calculator'));
+        expect(find.text('Inflation Impact Calculator'), findsNothing);
+        expect(find.text('Financial Tools'), findsOneWidget);
+        await tester.tap(find.text('Financial Tools'));
         await tester.pumpAndSettle();
         expect(
           mobileContainer.read(navigationProvider).currentRoute,
-          AppRoute.inflationCalculator,
+          AppRoute.financialTools,
         );
       },
     );
