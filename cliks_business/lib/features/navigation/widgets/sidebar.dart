@@ -535,61 +535,6 @@ class Sidebar extends ConsumerWidget {
                       ),
                     ],
                   ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 8,
-                    ),
-                    child: InkWell(
-                      onTap: () {
-                        final scaffold = Scaffold.maybeOf(context);
-                        if (scaffold != null && scaffold.isDrawerOpen) {
-                          Navigator.pop(context);
-                        }
-                        ref
-                            .read(navigationProvider.notifier)
-                            .setRoute(AppRoute.auditHub);
-                      },
-                      borderRadius: BorderRadius.circular(10),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 8,
-                        ),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFFACC15),
-                          borderRadius: BorderRadius.circular(10),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.08),
-                              blurRadius: 4,
-                              offset: const Offset(0, 2),
-                            ),
-                          ],
-                        ),
-                        child: const Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              LucideIcons.briefcase,
-                              color: Color(0xFF0F172A),
-                              size: 16,
-                            ),
-                            SizedBox(width: 8),
-                            Text(
-                              'FIN-PRO',
-                              style: TextStyle(
-                                color: Color(0xFF0F172A),
-                                fontWeight: FontWeight.w900,
-                                fontSize: 13,
-                                letterSpacing: 0.8,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
                   _SidebarItem(
                     icon: LucideIcons.gift,
                     label: 'Refer & Earn',
@@ -1111,57 +1056,6 @@ class Sidebar extends ConsumerWidget {
                             .setRoute(AppRoute.subscriptionVault),
                       ),
                     ],
-                  ),
-
-                  // FIN-PRO Yellow Badge Button
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 8,
-                    ),
-                    child: InkWell(
-                      onTap: () => ref
-                          .read(navigationProvider.notifier)
-                          .setRoute(AppRoute.auditHub),
-                      borderRadius: BorderRadius.circular(10),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 8,
-                        ),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFFACC15),
-                          borderRadius: BorderRadius.circular(10),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.08),
-                              blurRadius: 4,
-                              offset: const Offset(0, 2),
-                            ),
-                          ],
-                        ),
-                        child: const Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              LucideIcons.briefcase,
-                              color: Color(0xFF0F172A),
-                              size: 16,
-                            ),
-                            SizedBox(width: 8),
-                            Text(
-                              'FIN-PRO',
-                              style: TextStyle(
-                                color: Color(0xFF0F172A),
-                                fontWeight: FontWeight.w900,
-                                fontSize: 13,
-                                letterSpacing: 0.5,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
                   ),
                 ] else if (navigation.currentModule == AppModule.payments) ...[
                   _buildMacOSItem(
