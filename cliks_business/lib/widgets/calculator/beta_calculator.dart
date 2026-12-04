@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../features/bit_tool/models/bit_tool_models.dart';
+import '../../../features/bit_tool/providers/bit_tool_provider.dart';
 
 // ═══════════════════════════════════════════════════════════
 // DATA MODELS
@@ -78,14 +81,14 @@ class HistorySection {
 // BETA CALCULATOR WIDGET
 // ═══════════════════════════════════════════════════════════
 
-class BetaCalculator extends StatefulWidget {
+class BetaCalculator extends ConsumerStatefulWidget {
   const BetaCalculator({super.key});
 
   @override
-  State<BetaCalculator> createState() => _BetaCalculatorState();
+  ConsumerState<BetaCalculator> createState() => _BetaCalculatorState();
 }
 
-class _BetaCalculatorState extends State<BetaCalculator> {
+class _BetaCalculatorState extends ConsumerState<BetaCalculator> {
   final ScrollController _tapeScrollController = ScrollController();
 
   // State
@@ -99,10 +102,19 @@ class _BetaCalculatorState extends State<BetaCalculator> {
   double _runningTotal = 0.0;
   bool _hasBase = false;
   bool _isUsdMode = false;
-  final double _usdRate = 83.5;
 
   // Active Mode: 'gst', 'discount', 'compare'
   String _activeMode = 'gst';
+
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(() {
+      if (mounted) {
+        ref.read(bitToolCalculatorProvider.notifier).loadSessions();
+      }
+    });
+  }
 
   // Compare inputs
   final TextEditingController _compDescController = TextEditingController();
@@ -180,13 +192,15 @@ class _BetaCalculatorState extends State<BetaCalculator> {
         // Set Base Amount
         _runningTotal = value;
         _hasBase = true;
-        _tapeEntries.add(TapeEntry(
-          id: DateTime.now().millisecondsSinceEpoch.toString(),
-          operator: '=',
-          value: value,
-          runningTotal: value,
-          isBase: true,
-        ));
+        _tapeEntries.add(
+          TapeEntry(
+            id: DateTime.now().millisecondsSinceEpoch.toString(),
+            operator: '=',
+            value: value,
+            runningTotal: value,
+            isBase: true,
+          ),
+        );
       } else {
         // Apply pending operation
         _applyOperation(value);
@@ -213,12 +227,14 @@ class _BetaCalculatorState extends State<BetaCalculator> {
         if (value != 0) _runningTotal /= value;
         break;
     }
-    _tapeEntries.add(TapeEntry(
-      id: DateTime.now().millisecondsSinceEpoch.toString(),
-      operator: _pendingOperator,
-      value: value,
-      runningTotal: _runningTotal,
-    ));
+    _tapeEntries.add(
+      TapeEntry(
+        id: DateTime.now().millisecondsSinceEpoch.toString(),
+        operator: _pendingOperator,
+        value: value,
+        runningTotal: _runningTotal,
+      ),
+    );
   }
 
   void _calculate() {
@@ -238,13 +254,15 @@ class _BetaCalculatorState extends State<BetaCalculator> {
     setState(() {
       final gstValue = _runningTotal * (percentage / 100.0);
       _runningTotal += gstValue;
-      _tapeEntries.add(TapeEntry(
-        id: DateTime.now().millisecondsSinceEpoch.toString(),
-        operator: '+',
-        value: gstValue,
-        runningTotal: _runningTotal,
-        presetTag: '${percentage.toInt()}% GST',
-      ));
+      _tapeEntries.add(
+        TapeEntry(
+          id: DateTime.now().millisecondsSinceEpoch.toString(),
+          operator: '+',
+          value: gstValue,
+          runningTotal: _runningTotal,
+          presetTag: '${percentage.toInt()}% GST',
+        ),
+      );
     });
     _scrollTapeToBottom();
   }
@@ -254,13 +272,15 @@ class _BetaCalculatorState extends State<BetaCalculator> {
     setState(() {
       final discValue = _runningTotal * (percentage / 100.0);
       _runningTotal -= discValue;
-      _tapeEntries.add(TapeEntry(
-        id: DateTime.now().millisecondsSinceEpoch.toString(),
-        operator: '-',
-        value: discValue,
-        runningTotal: _runningTotal,
-        presetTag: '${percentage.toInt()}% Disc',
-      ));
+      _tapeEntries.add(
+        TapeEntry(
+          id: DateTime.now().millisecondsSinceEpoch.toString(),
+          operator: '-',
+          value: discValue,
+          runningTotal: _runningTotal,
+          presetTag: '${percentage.toInt()}% Disc',
+        ),
+      );
     });
     _scrollTapeToBottom();
   }
@@ -273,22 +293,87 @@ class _BetaCalculatorState extends State<BetaCalculator> {
   }
 
   // History logs
-  void _saveToHistory() {
+  Future<void> _saveToHistory() async {
     if (_tapeEntries.isEmpty && _comparisonRows.isEmpty) return;
-    setState(() {
-      _historyLog.insert(
-        0,
-        HistorySection(
-          id: DateTime.now().millisecondsSinceEpoch.toString(),
-          timestamp: DateTime.now(),
-          type: _activeMode == 'compare' ? 'compare' : 'tape',
-          tapeEntries: List.from(_tapeEntries),
-          comparisonRows: List.from(_comparisonRows),
-          totalValue: _activeMode == 'compare'
-              ? _comparisonRows.fold(0.0, (sum, r) => sum + r.finalA)
-              : _runningTotal,
-        ),
+    final notifier = ref.read(bitToolCalculatorProvider.notifier);
+
+    if (_activeMode == 'compare') {
+      final compareItems = _comparisonRows
+          .map(
+            (r) => <String, dynamic>{
+              'value': r.finalA,
+              'operator': '=',
+              'runningTotal': r.finalB,
+              'label':
+                  '${r.description} (A:${r.finalA.toStringAsFixed(0)} vs B:${r.finalB.toStringAsFixed(0)})',
+            },
+          )
+          .toList();
+      await notifier.saveTapeSession(
+        title: 'Compare (${_comparisonRows.length} items)',
+        mode: 'compare',
+        currency: _isUsdMode ? 'USD' : 'INR',
+        items: compareItems,
       );
+      if (mounted) {
+        setState(() {
+          _historyLog.insert(
+            0,
+            HistorySection(
+              id: DateTime.now().millisecondsSinceEpoch.toString(),
+              timestamp: DateTime.now(),
+              type: 'compare',
+              tapeEntries: List.from(_tapeEntries),
+              comparisonRows: List.from(_comparisonRows),
+              totalValue: _comparisonRows.fold(0.0, (sum, r) => sum + r.finalA),
+            ),
+          );
+        });
+      }
+      return;
+    }
+
+    final tapeItems = _tapeEntries
+        .map(
+          (e) => <String, dynamic>{
+            'value': e.value,
+            'operator': e.operator,
+            'runningTotal': e.runningTotal,
+            if (e.label != null || e.presetTag != null)
+              'label': e.label ?? e.presetTag,
+          },
+        )
+        .toList();
+
+    await notifier.saveTapeSession(
+      title: 'Calculated Log',
+      mode: _activeMode,
+      currency: _isUsdMode ? 'USD' : 'INR',
+      items: tapeItems,
+    );
+  }
+
+  void _restoreRemoteSession(CalculatorSession session) {
+    setState(() {
+      _activeMode = session.mode == 'discount' ? 'discount' : 'gst';
+      _isUsdMode = session.currency.toUpperCase() == 'USD';
+      _tapeEntries = session.items
+          .map(
+            (item) => TapeEntry(
+              id: item.id,
+              operator: item.operator,
+              value: item.value,
+              runningTotal: item.runningTotal,
+              label: item.label,
+              isBase: item.sequence == 1 || item.operator == '=',
+            ),
+          )
+          .toList();
+      _runningTotal = _tapeEntries.isNotEmpty
+          ? _tapeEntries.last.runningTotal
+          : session.totalAmount;
+      _hasBase = _tapeEntries.isNotEmpty;
+      _showHistoryList = false;
     });
   }
 
@@ -309,8 +394,13 @@ class _BetaCalculatorState extends State<BetaCalculator> {
 
   @override
   Widget build(BuildContext context) {
+    final calcState = ref.watch(bitToolCalculatorProvider);
+    final usdRateAsync = ref.watch(bitToolCurrencyRateProvider);
+    final double? usdRate = usdRateAsync.valueOrNull;
     final currencySymbol = _isUsdMode ? '\$' : '₹';
-    final displayTotal = _isUsdMode ? _runningTotal / _usdRate : _runningTotal;
+    final double? displayTotal = _isUsdMode
+        ? (usdRate != null ? _runningTotal / usdRate : null)
+        : _runningTotal;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -319,67 +409,257 @@ class _BetaCalculatorState extends State<BetaCalculator> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text(
-              'Beta Calc Tape',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: AppColors.secondaryText),
+            Expanded(
+              child: Row(
+                children: [
+                  const Flexible(
+                    child: Text(
+                      'Beta Calc Tape',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 12,
+                        color: AppColors.secondaryText,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  if (calcState.isSaving) ...[
+                    const SizedBox(width: 6),
+                    const SizedBox(
+                      width: 10,
+                      height: 10,
+                      child: CircularProgressIndicator(strokeWidth: 1.5),
+                    ),
+                  ],
+                ],
+              ),
             ),
+            const SizedBox(width: 6),
             Row(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                _buildActionIcon(LucideIcons.save, 'Save', _saveToHistory),
-                _buildActionIcon(
-                  _showHistoryList ? LucideIcons.eyeOff : LucideIcons.history,
-                  'History',
-                  () => setState(() => _showHistoryList = !_showHistoryList),
+                _buildActionPill(
+                  icon: LucideIcons.save,
+                  label: 'Save',
+                  tooltip: 'Save',
+                  onTap: () {
+                    if (!calcState.isSaving) {
+                      _saveToHistory();
+                    }
+                  },
                 ),
+                const SizedBox(width: 4),
+                _buildActionPill(
+                  icon: _showHistoryList
+                      ? LucideIcons.eyeOff
+                      : LucideIcons.history,
+                  label: calcState.sessions.isNotEmpty
+                      ? 'History (${calcState.sessions.length})'
+                      : 'History',
+                  tooltip: 'History',
+                  isActive: _showHistoryList,
+                  onTap: () {
+                    final next = !_showHistoryList;
+                    setState(() => _showHistoryList = next);
+                    if (next) {
+                      ref
+                          .read(bitToolCalculatorProvider.notifier)
+                          .loadSessions();
+                    }
+                  },
+                ),
+                const SizedBox(width: 4),
                 _buildActionIcon(LucideIcons.trash2, 'Clear', _clearAll),
               ],
             ),
           ],
         ),
+        if (_isUsdMode) ...[
+          const SizedBox(height: 4),
+          Text(
+            usdRateAsync.isLoading
+                ? 'Fetching live USD/INR rate...'
+                : usdRate != null
+                ? 'Live rate: 1 USD = ₹${usdRate.toStringAsFixed(2)}'
+                : 'Live USD/INR rate unavailable',
+            style: TextStyle(
+              fontSize: 9.5,
+              fontWeight: FontWeight.w600,
+              color: usdRate != null ? AppColors.primaryGreen : Colors.red,
+            ),
+          ),
+        ],
+        if (calcState.error != null) ...[
+          const SizedBox(height: 4),
+          Text(
+            calcState.error!,
+            style: const TextStyle(fontSize: 10, color: Colors.red),
+          ),
+        ],
         const SizedBox(height: 8),
 
         // History logs view
         if (_showHistoryList) ...[
           Container(
-            constraints: const BoxConstraints(maxHeight: 150),
+            constraints: const BoxConstraints(maxHeight: 170),
             decoration: BoxDecoration(
               color: Colors.grey.shade50,
               borderRadius: BorderRadius.circular(8),
               border: Border.all(color: AppColors.border),
             ),
-            child: _historyLog.isEmpty
-                ? const Center(child: Text('No saved logs', style: TextStyle(fontSize: 11, color: Colors.grey)))
-                : ListView.builder(
-                    shrinkWrap: true,
-                    itemCount: _historyLog.length,
-                    itemBuilder: (ctx, i) {
-                      final log = _historyLog[i];
-                      final isComp = log.type == 'compare';
-                      double totA = 0;
-                      double totB = 0;
-                      if (isComp && log.comparisonRows != null) {
-                        for (var r in log.comparisonRows!) {
-                          totA += r.finalA;
-                          totB += r.finalB;
-                        }
-                      }
-                      final logText = isComp 
-                          ? 'Compare: A:₹${totA.toStringAsFixed(0)} vs B:₹${totB.toStringAsFixed(0)}'
-                          : 'Tape: $currencySymbol${log.totalValue.toStringAsFixed(1)}';
-
-                      return ListTile(
-                        dense: true,
-                        title: Text(
-                          logText,
-                          style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold),
-                        ),
-                        trailing: IconButton(
-                          icon: const Icon(LucideIcons.refreshCw, size: 12),
-                          onPressed: () => _restoreHistory(log),
-                        ),
-                      );
-                    },
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
                   ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        'TAPE ARCHIVES',
+                        style: TextStyle(
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.secondaryText,
+                        ),
+                      ),
+                      if (calcState.sessions.isNotEmpty)
+                        InkWell(
+                          onTap: () => ref
+                              .read(bitToolCalculatorProvider.notifier)
+                              .clearAllSessions(),
+                          child: const Text(
+                            'CLEAR ALL',
+                            style: TextStyle(
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.red,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                const Divider(height: 1),
+                Flexible(
+                  child: calcState.isLoading
+                      ? const Padding(
+                          padding: EdgeInsets.all(16),
+                          child: Center(
+                            child: SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            ),
+                          ),
+                        )
+                      : (calcState.sessions.isEmpty && _historyLog.isEmpty)
+                      ? const Padding(
+                          padding: EdgeInsets.all(16),
+                          child: Center(
+                            child: Text(
+                              'No saved logs',
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: Colors.grey,
+                              ),
+                            ),
+                          ),
+                        )
+                      : ListView.builder(
+                          shrinkWrap: true,
+                          itemCount:
+                              calcState.sessions.length + _historyLog.length,
+                          itemBuilder: (ctx, i) {
+                            if (i < calcState.sessions.length) {
+                              final session = calcState.sessions[i];
+                              final sym =
+                                  session.currency.toUpperCase() == 'USD'
+                                  ? '\$'
+                                  : '₹';
+                              return ListTile(
+                                dense: true,
+                                visualDensity: VisualDensity.compact,
+                                title: Text(
+                                  '${session.title}: $sym${session.totalAmount.toStringAsFixed(1)}',
+                                  style: const TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                subtitle: Text(
+                                  '${session.itemCount} items • ${session.mode.toUpperCase()}',
+                                  style: const TextStyle(fontSize: 9),
+                                ),
+                                trailing: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    IconButton(
+                                      icon: const Icon(
+                                        LucideIcons.refreshCw,
+                                        size: 12,
+                                      ),
+                                      onPressed: () =>
+                                          _restoreRemoteSession(session),
+                                    ),
+                                    IconButton(
+                                      icon: const Icon(
+                                        LucideIcons.trash2,
+                                        size: 12,
+                                        color: Colors.red,
+                                      ),
+                                      onPressed: () => ref
+                                          .read(
+                                            bitToolCalculatorProvider.notifier,
+                                          )
+                                          .deleteSession(session.id),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            }
+                            final log =
+                                _historyLog[i - calcState.sessions.length];
+                            final isComp = log.type == 'compare';
+                            double totA = 0;
+                            double totB = 0;
+                            if (isComp && log.comparisonRows != null) {
+                              for (var r in log.comparisonRows!) {
+                                totA += r.finalA;
+                                totB += r.finalB;
+                              }
+                            }
+                            final logText = isComp
+                                ? 'Compare: A:₹${totA.toStringAsFixed(0)} vs B:₹${totB.toStringAsFixed(0)}'
+                                : 'Tape: $currencySymbol${log.totalValue.toStringAsFixed(1)}';
+
+                            return ListTile(
+                              dense: true,
+                              visualDensity: VisualDensity.compact,
+                              title: Text(
+                                logText,
+                                style: const TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              trailing: IconButton(
+                                icon: const Icon(
+                                  LucideIcons.refreshCw,
+                                  size: 12,
+                                ),
+                                onPressed: () => _restoreHistory(log),
+                              ),
+                            );
+                          },
+                        ),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 8),
         ],
@@ -395,26 +675,44 @@ class _BetaCalculatorState extends State<BetaCalculator> {
               border: Border.all(color: AppColors.border),
             ),
             child: _tapeEntries.isEmpty
-                ? const Center(child: Text('Set a base value to begin tape log', style: TextStyle(fontSize: 11, color: Colors.grey)))
+                ? const Center(
+                    child: Text(
+                      'Set a base value to begin tape log',
+                      style: TextStyle(fontSize: 11, color: Colors.grey),
+                    ),
+                  )
                 : ListView.builder(
                     controller: _tapeScrollController,
                     itemCount: _tapeEntries.length,
                     itemBuilder: (ctx, idx) {
                       final entry = _tapeEntries[idx];
-                      final val = _isUsdMode ? entry.value / _usdRate : entry.value;
-                      final rTotal = _isUsdMode ? entry.runningTotal / _usdRate : entry.runningTotal;
+                      final double? val = _isUsdMode
+                          ? (usdRate != null ? entry.value / usdRate : null)
+                          : entry.value;
+                      final double? rTotal = _isUsdMode
+                          ? (usdRate != null
+                                ? entry.runningTotal / usdRate
+                                : null)
+                          : entry.runningTotal;
                       return Padding(
                         padding: const EdgeInsets.symmetric(vertical: 2.0),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Text(
-                              '${entry.operator} $currencySymbol${val.toStringAsFixed(1)} ${entry.presetTag != null ? '(${entry.presetTag})' : ''}',
-                              style: const TextStyle(fontSize: 10, color: Colors.black87),
+                              '${entry.operator} $currencySymbol${val != null ? val.toStringAsFixed(1) : '--'} ${entry.presetTag != null ? '(${entry.presetTag})' : ''}',
+                              style: const TextStyle(
+                                fontSize: 10,
+                                color: Colors.black87,
+                              ),
                             ),
                             Text(
-                              '= $currencySymbol${rTotal.toStringAsFixed(1)}',
-                              style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.secondaryText),
+                              '= $currencySymbol${rTotal != null ? rTotal.toStringAsFixed(1) : '--'}',
+                              style: const TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.bold,
+                                color: AppColors.secondaryText,
+                              ),
                             ),
                           ],
                         ),
@@ -439,11 +737,19 @@ class _BetaCalculatorState extends State<BetaCalculator> {
               children: [
                 Text(
                   !_hasBase ? 'SET BASE' : 'CONTINUE $_pendingOperator',
-                  style: const TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: AppColors.secondaryText),
+                  style: const TextStyle(
+                    fontSize: 9,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.secondaryText,
+                  ),
                 ),
                 Text(
                   _currentInput,
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.darkText),
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.darkText,
+                  ),
                 ),
               ],
             ),
@@ -468,21 +774,37 @@ class _BetaCalculatorState extends State<BetaCalculator> {
         // Mode subcontent
         if (_activeMode == 'gst')
           Row(
-            children: [5, 12, 18, 28].map((p) => Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 2.0),
-                child: _buildPresetBtn('+$p%', () => _applyGstPreset(p.toDouble()), const Color(0xFF16A34A)),
-              ),
-            )).toList(),
+            children: [5, 12, 18, 28]
+                .map(
+                  (p) => Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 2.0),
+                      child: _buildPresetBtn(
+                        '+$p%',
+                        () => _applyGstPreset(p.toDouble()),
+                        const Color(0xFF16A34A),
+                      ),
+                    ),
+                  ),
+                )
+                .toList(),
           )
         else if (_activeMode == 'discount')
           Row(
-            children: [5, 10, 20, 50].map((p) => Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 2.0),
-                child: _buildPresetBtn('-$p%', () => _applyDiscountPreset(p.toDouble()), Colors.red.shade600),
-              ),
-            )).toList(),
+            children: [5, 10, 20, 50]
+                .map(
+                  (p) => Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 2.0),
+                      child: _buildPresetBtn(
+                        '-$p%',
+                        () => _applyDiscountPreset(p.toDouble()),
+                        Colors.red.shade600,
+                      ),
+                    ),
+                  ),
+                )
+                .toList(),
           )
         else if (_activeMode == 'compare')
           _buildCompareSection(),
@@ -504,16 +826,80 @@ class _BetaCalculatorState extends State<BetaCalculator> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text('RUNNING TOTAL', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.primaryGreen)),
+                const Text(
+                  'RUNNING TOTAL',
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.primaryGreen,
+                  ),
+                ),
                 Text(
-                  '$currencySymbol${displayTotal.toStringAsFixed(1)}',
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.primaryGreen),
+                  displayTotal != null
+                      ? '$currencySymbol${displayTotal.toStringAsFixed(1)}'
+                      : '$currencySymbol--',
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.primaryGreen,
+                  ),
                 ),
               ],
             ),
           ),
         ],
       ],
+    );
+  }
+
+  Widget _buildActionPill({
+    required IconData icon,
+    required String label,
+    required String tooltip,
+    required VoidCallback onTap,
+    bool isActive = false,
+  }) {
+    return Tooltip(
+      message: tooltip,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+          decoration: BoxDecoration(
+            color: isActive
+                ? AppColors.primaryGreen.withValues(alpha: 0.12)
+                : Colors.grey.shade100,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: isActive ? AppColors.primaryGreen : AppColors.border,
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                icon,
+                size: 12,
+                color: isActive
+                    ? AppColors.primaryGreen
+                    : AppColors.secondaryText,
+              ),
+              const SizedBox(width: 3),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w600,
+                  color: isActive
+                      ? AppColors.primaryGreen
+                      : AppColors.secondaryText,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
@@ -576,7 +962,11 @@ class _BetaCalculatorState extends State<BetaCalculator> {
         alignment: Alignment.center,
         child: Text(
           label,
-          style: TextStyle(color: color, fontWeight: FontWeight.bold, fontSize: 11),
+          style: TextStyle(
+            color: color,
+            fontWeight: FontWeight.bold,
+            fontSize: 11,
+          ),
         ),
       ),
     );
@@ -594,11 +984,13 @@ class _BetaCalculatorState extends State<BetaCalculator> {
     Color bannerColor = Colors.grey.shade400;
     if (totalA < totalB && totalA > 0) {
       final percent = ((totalB - totalA) / totalB * 100).toStringAsFixed(0);
-      analysisMsg = 'Side A is cheaper by $percent% (A: ₹${totalA.toStringAsFixed(1)} vs B: ₹${totalB.toStringAsFixed(1)})';
+      analysisMsg =
+          'Side A is cheaper by $percent% (A: ₹${totalA.toStringAsFixed(1)} vs B: ₹${totalB.toStringAsFixed(1)})';
       bannerColor = const Color(0xFF16A34A);
     } else if (totalB < totalA && totalB > 0) {
       final percent = ((totalA - totalB) / totalA * 100).toStringAsFixed(0);
-      analysisMsg = 'Side B is cheaper by $percent% (B: ₹${totalB.toStringAsFixed(1)} vs A: ₹${totalA.toStringAsFixed(1)})';
+      analysisMsg =
+          'Side B is cheaper by $percent% (B: ₹${totalB.toStringAsFixed(1)} vs A: ₹${totalA.toStringAsFixed(1)})';
       bannerColor = const Color(0xFF16A34A);
     } else if (totalA == totalB && totalA > 0) {
       analysisMsg = 'Both Side A and Side B are equal';
@@ -619,7 +1011,11 @@ class _BetaCalculatorState extends State<BetaCalculator> {
             ),
             child: Text(
               analysisMsg,
-              style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: bannerColor),
+              style: TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.bold,
+                color: bannerColor,
+              ),
               textAlign: TextAlign.center,
             ),
           ),
@@ -627,9 +1023,41 @@ class _BetaCalculatorState extends State<BetaCalculator> {
         // Table description headers
         const Row(
           children: [
-            Expanded(flex: 3, child: Text('DESC', style: TextStyle(fontSize: 8, fontWeight: FontWeight.bold, color: Colors.grey))),
-            Expanded(flex: 2, child: Text('SIDE A', textAlign: TextAlign.center, style: TextStyle(fontSize: 8, fontWeight: FontWeight.bold, color: Colors.grey))),
-            Expanded(flex: 2, child: Text('SIDE B', textAlign: TextAlign.center, style: TextStyle(fontSize: 8, fontWeight: FontWeight.bold, color: Colors.grey))),
+            Expanded(
+              flex: 3,
+              child: Text(
+                'DESC',
+                style: TextStyle(
+                  fontSize: 8,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.grey,
+                ),
+              ),
+            ),
+            Expanded(
+              flex: 2,
+              child: Text(
+                'SIDE A',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 8,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.grey,
+                ),
+              ),
+            ),
+            Expanded(
+              flex: 2,
+              child: Text(
+                'SIDE B',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 8,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.grey,
+                ),
+              ),
+            ),
           ],
         ),
         const Divider(height: 8),
@@ -638,7 +1066,11 @@ class _BetaCalculatorState extends State<BetaCalculator> {
         if (_comparisonRows.isEmpty)
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 12),
-            child: Text('No compared items. Add below:', textAlign: TextAlign.center, style: TextStyle(fontSize: 10, color: Colors.grey)),
+            child: Text(
+              'No compared items. Add below:',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 10, color: Colors.grey),
+            ),
           )
         else
           Column(
@@ -657,10 +1089,19 @@ class _BetaCalculatorState extends State<BetaCalculator> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(r.description, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
+                          Text(
+                            r.description,
+                            style: const TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
                           Text(
                             'Qty: A:${r.qtyA.toInt()} B:${r.qtyB.toInt()} | Disc: A:${r.discountA.toInt()}% B:${r.discountB.toInt()}%',
-                            style: TextStyle(fontSize: 8, color: Colors.grey.shade500),
+                            style: TextStyle(
+                              fontSize: 8,
+                              color: Colors.grey.shade500,
+                            ),
                           ),
                         ],
                       ),
@@ -670,7 +1111,13 @@ class _BetaCalculatorState extends State<BetaCalculator> {
                       child: Text(
                         '₹${valA.toStringAsFixed(1)}',
                         textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: isACheaper ? const Color(0xFF16A34A) : Colors.black87),
+                        style: TextStyle(
+                          fontSize: 9,
+                          fontWeight: FontWeight.bold,
+                          color: isACheaper
+                              ? const Color(0xFF16A34A)
+                              : Colors.black87,
+                        ),
                       ),
                     ),
                     Expanded(
@@ -678,12 +1125,23 @@ class _BetaCalculatorState extends State<BetaCalculator> {
                       child: Text(
                         '₹${valB.toStringAsFixed(1)}',
                         textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: !isACheaper ? const Color(0xFF16A34A) : Colors.black87),
+                        style: TextStyle(
+                          fontSize: 9,
+                          fontWeight: FontWeight.bold,
+                          color: !isACheaper
+                              ? const Color(0xFF16A34A)
+                              : Colors.black87,
+                        ),
                       ),
                     ),
                     InkWell(
-                      onTap: () => setState(() => _comparisonRows.removeAt(idx)),
-                      child: const Icon(LucideIcons.x, size: 10, color: Colors.red),
+                      onTap: () =>
+                          setState(() => _comparisonRows.removeAt(idx)),
+                      child: const Icon(
+                        LucideIcons.x,
+                        size: 10,
+                        color: Colors.red,
+                      ),
                     ),
                   ],
                 ),
@@ -702,12 +1160,20 @@ class _BetaCalculatorState extends State<BetaCalculator> {
             const SizedBox(width: 4),
             Expanded(
               flex: 2,
-              child: _buildCompField('Price A', _compValAController, isNum: true),
+              child: _buildCompField(
+                'Price A',
+                _compValAController,
+                isNum: true,
+              ),
             ),
             const SizedBox(width: 4),
             Expanded(
               flex: 2,
-              child: _buildCompField('Price B', _compValBController, isNum: true),
+              child: _buildCompField(
+                'Price B',
+                _compValBController,
+                isNum: true,
+              ),
             ),
             const SizedBox(width: 4),
             InkWell(
@@ -721,15 +1187,17 @@ class _BetaCalculatorState extends State<BetaCalculator> {
                 final discB = double.tryParse(_compDiscBController.text) ?? 0.0;
                 if (desc.isNotEmpty && valA != null && valB != null) {
                   setState(() {
-                    _comparisonRows.add(ComparisonRow(
-                      description: desc,
-                      valueA: valA,
-                      valueB: valB,
-                      qtyA: qtyA,
-                      qtyB: qtyB,
-                      discountA: discA,
-                      discountB: discB,
-                    ));
+                    _comparisonRows.add(
+                      ComparisonRow(
+                        description: desc,
+                        valueA: valA,
+                        valueB: valB,
+                        qtyA: qtyA,
+                        qtyB: qtyB,
+                        discountA: discA,
+                        discountB: discB,
+                      ),
+                    );
                     _compDescController.clear();
                     _compValAController.clear();
                     _compValBController.clear();
@@ -742,8 +1210,15 @@ class _BetaCalculatorState extends State<BetaCalculator> {
               },
               child: Container(
                 padding: const EdgeInsets.all(6),
-                decoration: const BoxDecoration(color: AppColors.primaryGreen, shape: BoxShape.circle),
-                child: const Icon(LucideIcons.plus, size: 12, color: Colors.white),
+                decoration: const BoxDecoration(
+                  color: AppColors.primaryGreen,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  LucideIcons.plus,
+                  size: 12,
+                  color: Colors.white,
+                ),
               ),
             ),
           ],
@@ -756,7 +1231,11 @@ class _BetaCalculatorState extends State<BetaCalculator> {
             ),
             const SizedBox(width: 4),
             Expanded(
-              child: _buildCompField('Disc A %', _compDiscAController, isNum: true),
+              child: _buildCompField(
+                'Disc A %',
+                _compDiscAController,
+                isNum: true,
+              ),
             ),
             const SizedBox(width: 8),
             Expanded(
@@ -764,7 +1243,11 @@ class _BetaCalculatorState extends State<BetaCalculator> {
             ),
             const SizedBox(width: 4),
             Expanded(
-              child: _buildCompField('Disc B %', _compDiscBController, isNum: true),
+              child: _buildCompField(
+                'Disc B %',
+                _compDiscBController,
+                isNum: true,
+              ),
             ),
             const SizedBox(width: 24),
           ],
@@ -773,7 +1256,11 @@ class _BetaCalculatorState extends State<BetaCalculator> {
     );
   }
 
-  Widget _buildCompField(String label, TextEditingController ctrl, {bool isNum = false}) {
+  Widget _buildCompField(
+    String label,
+    TextEditingController ctrl, {
+    bool isNum = false,
+  }) {
     return Container(
       height: 26,
       decoration: BoxDecoration(
@@ -784,14 +1271,19 @@ class _BetaCalculatorState extends State<BetaCalculator> {
       alignment: Alignment.center,
       child: TextField(
         controller: ctrl,
-        keyboardType: isNum ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text,
+        keyboardType: isNum
+            ? const TextInputType.numberWithOptions(decimal: true)
+            : TextInputType.text,
         style: const TextStyle(fontSize: 10),
         decoration: InputDecoration(
           hintText: label,
           hintStyle: const TextStyle(fontSize: 8, color: Colors.grey),
           border: InputBorder.none,
           isDense: true,
-          contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 4,
+            vertical: 6,
+          ),
         ),
       ),
     );
@@ -805,48 +1297,64 @@ class _BetaCalculatorState extends State<BetaCalculator> {
       crossAxisSpacing: 3,
       childAspectRatio: 1.8,
       physics: const NeverScrollableScrollPhysics(),
-      children: [
-        '↺', '⌫', '÷', '×',
-        '7', '8', '9', '-',
-        '4', '5', '6', '+',
-        '1', '2', '3', '=',
-        '0', '.', '', '',
-      ].map((char) {
-        if (char.isEmpty) return const SizedBox();
-        return InkWell(
-          onTap: () {
-            if (char == '↺') {
-              _clearAll();
-            } else if (char == '⌫') {
-              _backspace();
-            } else if (['+', '-', '×', '÷'].contains(char)) {
-              _setOperator(char);
-            } else if (char == '=') {
-              _calculate();
-            } else {
-              _enterDigit(char);
-            }
-          },
-          child: Container(
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(6),
-              border: Border.all(color: AppColors.border),
-            ),
-            alignment: Alignment.center,
-            child: Text(
-              char,
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                fontSize: 12,
-                color: ['↺', '⌫', '÷', '×', '-', '+', '='].contains(char)
-                    ? AppColors.primaryGreen
-                    : AppColors.darkText,
+      children:
+          [
+            '↺',
+            '⌫',
+            '÷',
+            '×',
+            '7',
+            '8',
+            '9',
+            '-',
+            '4',
+            '5',
+            '6',
+            '+',
+            '1',
+            '2',
+            '3',
+            '=',
+            '0',
+            '.',
+            '',
+            '',
+          ].map((char) {
+            if (char.isEmpty) return const SizedBox();
+            return InkWell(
+              onTap: () {
+                if (char == '↺') {
+                  _clearAll();
+                } else if (char == '⌫') {
+                  _backspace();
+                } else if (['+', '-', '×', '÷'].contains(char)) {
+                  _setOperator(char);
+                } else if (char == '=') {
+                  _calculate();
+                } else {
+                  _enterDigit(char);
+                }
+              },
+              child: Container(
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(6),
+                  border: Border.all(color: AppColors.border),
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  char,
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 12,
+                    color: ['↺', '⌫', '÷', '×', '-', '+', '='].contains(char)
+                        ? AppColors.primaryGreen
+                        : AppColors.darkText,
+                  ),
+                ),
               ),
-            ),
-          ),
-        );
-      }).toList(),
+            );
+          }).toList(),
     );
   }
 }

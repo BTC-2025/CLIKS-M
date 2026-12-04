@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../core/navigation/navigation_provider.dart';
 import '../../../widgets/calculator/beta_calculator.dart';
+import '../../bit_tool/models/bit_tool_models.dart';
+import '../../bit_tool/providers/bit_tool_provider.dart';
 
 final macosBetaAppsVisibleProvider = StateProvider<bool>((ref) => false);
 
@@ -12,33 +14,65 @@ class MacOSRightUtilityRail extends ConsumerStatefulWidget {
   const MacOSRightUtilityRail({super.key});
 
   @override
-  ConsumerState<MacOSRightUtilityRail> createState() => _MacOSRightUtilityRailState();
+  ConsumerState<MacOSRightUtilityRail> createState() =>
+      _MacOSRightUtilityRailState();
 }
 
 class _MacOSRightUtilityRailState extends ConsumerState<MacOSRightUtilityRail> {
-  // Currently open panel: null (closed - only thin rail visible), 'beta', 'calendar', 'calculator', 'contacts', 'security', 'notes'
+  // Exact 7 tools per documentation:
+  // 'beta', 'calendar', 'calculator', 'contacts', 'keyboard', 'notes', 'weather'
   String? _activeTool;
   int _betaTab = 0; // 0 = FAVORITES, 1 = RECENT
   DateTime _selectedCalendarDate = DateTime.now();
 
-  final List<String> _notes = [
-    'Review Q3 sales invoices',
-    'Verify GST credit ledger',
-    'Schedule audit reconciliation meeting',
-  ];
-  final TextEditingController _noteController = TextEditingController();
+  final TextEditingController _contactSearchController =
+      TextEditingController();
 
-  final List<Map<String, String>> _contacts = [
-    {'name': 'Sarah Jenkins', 'email': 'sarah@cliks.com', 'role': 'Finance Lead'},
-    {'name': 'Alex Rivera', 'email': 'alex@cliks.com', 'role': 'Auditor'},
-    {'name': 'James Miller', 'email': 'james@cliks.com', 'role': 'Account Manager'},
+  // Local on-screen keyboard buffer (zero API calls)
+  String _keyboardBuffer = '';
+  bool _keyboardShift = false;
+  bool _keyboardSymbols = false;
+
+  // In-panel modal states (kept strictly inside the right-side Bit Tool panel)
+  bool _showCalendarModal = false;
+  int _calendarModalTab = 0; // 0 = Event, 1 = Reminder, 2 = Note
+  final TextEditingController _calTitleCtrl = TextEditingController();
+  final TextEditingController _calDescCtrl = TextEditingController();
+  final TextEditingController _calTimeCtrl = TextEditingController(
+    text: '10:00 AM',
+  );
+
+  bool _showContactModal = false;
+  BitToolContact? _editingContact;
+  final TextEditingController _contactNameCtrl = TextEditingController();
+  final TextEditingController _contactEmailCtrl = TextEditingController();
+  final TextEditingController _contactPhoneCtrl = TextEditingController();
+  String _contactRole = 'Customer';
+  static const List<String> _contactRoles = [
+    'Customer',
+    'Supplier',
+    'Colleague',
+    'Advisor',
+    'Auditor',
+    'Other',
   ];
+
+  bool _showNoteModal = false;
+  BitToolNote? _editingNote;
+  final TextEditingController _noteTitleCtrl = TextEditingController();
+  final TextEditingController _noteContentCtrl = TextEditingController();
+  String _noteColorHex = '#FFFFFF';
+  bool _notePinned = false;
 
   @override
   void initState() {
     super.initState();
     _activeTool = 'beta';
     _syncBetaLogoAssets();
+    Future.microtask(() {
+      if (!mounted) return;
+      ref.read(bitToolConnectionProvider.notifier).checkConnection();
+    });
   }
 
   void _syncBetaLogoAssets() {
@@ -47,7 +81,15 @@ class _MacOSRightUtilityRailState extends ConsumerState<MacOSRightUtilityRail> {
 
   @override
   void dispose() {
-    _noteController.dispose();
+    _contactSearchController.dispose();
+    _calTitleCtrl.dispose();
+    _calDescCtrl.dispose();
+    _calTimeCtrl.dispose();
+    _contactNameCtrl.dispose();
+    _contactEmailCtrl.dispose();
+    _contactPhoneCtrl.dispose();
+    _noteTitleCtrl.dispose();
+    _noteContentCtrl.dispose();
     super.dispose();
   }
 
@@ -80,7 +122,13 @@ class _MacOSRightUtilityRailState extends ConsumerState<MacOSRightUtilityRail> {
     return _buildFallbackAsset(clean, width, height, fit, color);
   }
 
-  Widget _buildFallbackAsset(String fileName, double? width, double? height, BoxFit fit, Color? color) {
+  Widget _buildFallbackAsset(
+    String fileName,
+    double? width,
+    double? height,
+    BoxFit fit,
+    Color? color,
+  ) {
     final clean = fileName.trim().replaceAll(' ', '');
     return Image.asset(
       'assets/icons_images_reference/$clean',
@@ -108,6 +156,13 @@ class _MacOSRightUtilityRailState extends ConsumerState<MacOSRightUtilityRail> {
               color: color,
               filterQuality: FilterQuality.high,
               colorBlendMode: color != null ? BlendMode.srcIn : null,
+              errorBuilder: (ctx3, err3, stack3) {
+                return Icon(
+                  LucideIcons.wrench,
+                  size: (width ?? 24) * 0.85,
+                  color: color ?? const Color(0xFF2563EB),
+                );
+              },
             );
           },
         );
@@ -116,13 +171,61 @@ class _MacOSRightUtilityRailState extends ConsumerState<MacOSRightUtilityRail> {
   }
 
   void _toggleTool(String tool) {
+    final willOpen = _activeTool != tool;
     setState(() {
-      if (_activeTool == tool) {
-        _activeTool = null;
-      } else {
-        _activeTool = tool;
-      }
+      _activeTool = willOpen ? tool : null;
+      _showCalendarModal = false;
+      _showContactModal = false;
+      _showNoteModal = false;
     });
+    if (willOpen) {
+      _loadToolData(tool);
+    }
+  }
+
+  Widget _buildInPanelModalOverlay({
+    required VoidCallback onDismiss,
+    required Widget child,
+  }) {
+    return Positioned.fill(
+      child: GestureDetector(
+        onTap: onDismiss,
+        child: Container(
+          color: Colors.black.withValues(alpha: 0.28),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+          alignment: Alignment.center,
+          child: GestureDetector(
+            onTap: () {},
+            child: SingleChildScrollView(child: child),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _loadToolData(String tool) {
+    switch (tool) {
+      case 'calendar':
+        ref
+            .read(bitToolCalendarProvider.notifier)
+            .loadForMonth(_selectedCalendarDate);
+        break;
+      case 'calculator':
+        ref.read(bitToolCalculatorProvider.notifier).loadSessions();
+        break;
+      case 'contacts':
+        ref.read(bitToolContactsProvider.notifier).loadContacts();
+        break;
+      case 'notes':
+        ref.read(bitToolNotesProvider.notifier).loadNotes();
+        break;
+      case 'weather':
+        final city = ref.read(bitToolCityWeatherProvider).selectedCity;
+        ref.read(bitToolCityWeatherProvider.notifier).loadCity(city);
+        break;
+      default:
+        break;
+    }
   }
 
   @override
@@ -147,9 +250,7 @@ class _MacOSRightUtilityRailState extends ConsumerState<MacOSRightUtilityRail> {
             width: 320,
             decoration: const BoxDecoration(
               color: Colors.white,
-              border: Border(
-                left: BorderSide(color: Color(0xFFE5E7EB)),
-              ),
+              border: Border(left: BorderSide(color: Color(0xFFE5E7EB))),
             ),
             child: _buildPanelContent(),
           ),
@@ -159,9 +260,7 @@ class _MacOSRightUtilityRailState extends ConsumerState<MacOSRightUtilityRail> {
           width: 54,
           decoration: const BoxDecoration(
             color: Colors.white,
-            border: Border(
-              left: BorderSide(color: Color(0xFFE5E7EB)),
-            ),
+            border: Border(left: BorderSide(color: Color(0xFFE5E7EB))),
           ),
           child: Column(
             children: [
@@ -191,7 +290,7 @@ class _MacOSRightUtilityRailState extends ConsumerState<MacOSRightUtilityRail> {
               ),
               const SizedBox(height: 10),
 
-              // 4. Contacts / ID Card Button
+              // 4. Contacts Button
               _buildRailBoxBtn(
                 tool: 'contacts',
                 icon: LucideIcons.users,
@@ -201,55 +300,36 @@ class _MacOSRightUtilityRailState extends ConsumerState<MacOSRightUtilityRail> {
               ),
               const SizedBox(height: 10),
 
-              // 5. Shield / Security Button
+              // 5. On-Screen Keyboard Button (local only)
               _buildRailBoxBtn(
-                tool: 'security',
-                icon: LucideIcons.shieldCheck,
-                tooltip: 'B2Auth Security',
-                bgColor: const Color(0xFFCCFBF1),
-                iconColor: const Color(0xFF0D9488),
+                tool: 'keyboard',
+                icon: LucideIcons.keyboard,
+                tooltip: 'Keyboard',
+                bgColor: const Color(0xFFF3E8FF),
+                iconColor: const Color(0xFF7C3AED),
               ),
               const SizedBox(height: 10),
 
-              // 6. Plus / Add Utility Button
-              _buildRailBoxBtn(
-                tool: 'add',
-                icon: LucideIcons.plus,
-                tooltip: 'More Utilities',
-                bgColor: Colors.white,
-                iconColor: const Color(0xFF94A3B8),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
-                customTap: () {
-                  _showAddUtilityDialog();
-                },
-              ),
-
-              const Spacer(),
-
-              // 7. Quick Notes Button
+              // 6. Notes Button
               _buildRailBoxBtn(
                 tool: 'notes',
                 icon: LucideIcons.squarePen,
-                tooltip: 'Quick Notes',
-                bgColor: Colors.white,
-                iconColor: _activeTool == 'notes' ? const Color(0xFF2563EB) : const Color(0xFF9CA3AF),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                tooltip: 'Notes',
+                bgColor: const Color(0xFFFEF9C3),
+                iconColor: const Color(0xFFCA8A04),
               ),
               const SizedBox(height: 10),
 
-              // 8. Sliders / Close Toolbar Button
+              // 7. Weather Button
               _buildRailBoxBtn(
-                tool: 'settings',
-                icon: LucideIcons.slidersHorizontal,
-                tooltip: 'Close Toolbar',
-                bgColor: Colors.white,
-                iconColor: const Color(0xFF9CA3AF),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
-                customTap: () {
-                  setState(() => _activeTool = null);
-                  ref.read(macosBetaAppsVisibleProvider.notifier).state = false;
-                },
+                tool: 'weather',
+                icon: LucideIcons.cloudSun,
+                tooltip: 'Weather',
+                bgColor: const Color(0xFFE0F2FE),
+                iconColor: const Color(0xFF0284C7),
               ),
+
+              const Spacer(),
               const SizedBox(height: 14),
             ],
           ),
@@ -260,7 +340,11 @@ class _MacOSRightUtilityRailState extends ConsumerState<MacOSRightUtilityRail> {
 
   // --- Vertical Rail Button Builders ---
 
-  Widget _buildBetaImageHD({double? width, double? height, BoxFit fit = BoxFit.contain}) {
+  Widget _buildBetaImageHD({
+    double? width,
+    double? height,
+    BoxFit fit = BoxFit.contain,
+  }) {
     return _buildFallbackAsset('beta_logo.png', width, height, fit, null);
   }
 
@@ -307,11 +391,7 @@ class _MacOSRightUtilityRailState extends ConsumerState<MacOSRightUtilityRail> {
         cursor: SystemMouseCursors.click,
         child: GestureDetector(
           onTap: () => _toggleTool('beta'),
-          child: _buildBetaLogoHD(
-            size: 38,
-            logoPadding: 5,
-            isActive: isActive,
-          ),
+          child: _buildBetaLogoHD(size: 38, logoPadding: 5, isActive: isActive),
         ),
       ),
     );
@@ -339,7 +419,8 @@ class _MacOSRightUtilityRailState extends ConsumerState<MacOSRightUtilityRail> {
           decoration: BoxDecoration(
             color: isActive ? bgColor.withValues(alpha: 0.9) : bgColor,
             borderRadius: BorderRadius.circular(10),
-            border: border ??
+            border:
+                border ??
                 Border.all(
                   color: isActive ? iconColor : Colors.transparent,
                   width: 1.5,
@@ -367,16 +448,18 @@ class _MacOSRightUtilityRailState extends ConsumerState<MacOSRightUtilityRail> {
     switch (_activeTool) {
       case 'beta':
         return _buildBetaPanel();
-      case 'calculator':
-        return _buildCalculatorPanel();
       case 'calendar':
         return _buildCalendarPanel();
+      case 'calculator':
+        return _buildCalculatorPanel();
       case 'contacts':
         return _buildContactsPanel();
-      case 'security':
-        return _buildSecurityPanel();
+      case 'keyboard':
+        return _buildKeyboardPanel();
       case 'notes':
         return _buildNotesPanel();
+      case 'weather':
+        return _buildWeatherPanel();
       default:
         return const SizedBox.shrink();
     }
@@ -407,12 +490,19 @@ class _MacOSRightUtilityRailState extends ConsumerState<MacOSRightUtilityRail> {
               // Edit button
               InkWell(
                 onTap: () {
-                  ref.read(navigationProvider.notifier).setModule(AppModule.books);
-                  ref.read(navigationProvider.notifier).setRoute(AppRoute.settings);
+                  ref
+                      .read(navigationProvider.notifier)
+                      .setModule(AppModule.books);
+                  ref
+                      .read(navigationProvider.notifier)
+                      .setRoute(AppRoute.settings);
                 },
                 borderRadius: BorderRadius.circular(14),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(14),
@@ -421,7 +511,11 @@ class _MacOSRightUtilityRailState extends ConsumerState<MacOSRightUtilityRail> {
                   child: const Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(LucideIcons.pencil, size: 12, color: Color(0xFF374151)),
+                      Icon(
+                        LucideIcons.pencil,
+                        size: 12,
+                        color: Color(0xFF374151),
+                      ),
                       SizedBox(width: 4),
                       Text(
                         'Edit',
@@ -438,7 +532,11 @@ class _MacOSRightUtilityRailState extends ConsumerState<MacOSRightUtilityRail> {
               const SizedBox(width: 4),
               // Close button
               IconButton(
-                icon: const Icon(LucideIcons.x, size: 18, color: Color(0xFF6B7280)),
+                icon: const Icon(
+                  LucideIcons.x,
+                  size: 18,
+                  color: Color(0xFF6B7280),
+                ),
                 onPressed: () {
                   setState(() => _activeTool = null);
                 },
@@ -451,6 +549,11 @@ class _MacOSRightUtilityRailState extends ConsumerState<MacOSRightUtilityRail> {
         ),
 
         const Divider(height: 1, color: Color(0xFFF3F4F6)),
+
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+          child: _buildCloudStatusPill(),
+        ),
 
         // Scrollable Body
         Expanded(
@@ -504,7 +607,10 @@ class _MacOSRightUtilityRailState extends ConsumerState<MacOSRightUtilityRail> {
 
                 // BASE section header
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
+                  ),
                   child: Row(
                     children: const [
                       Text(
@@ -572,7 +678,7 @@ class _MacOSRightUtilityRailState extends ConsumerState<MacOSRightUtilityRail> {
                           ),
                         ),
                         onTap: () {
-                          _launchWebUrl('https://cliks.beta-softnet.com/');
+                          _launchWebUrl('https://cliks.co.in');
                         },
                       ),
                       _buildAppLauncherTile(
@@ -605,7 +711,7 @@ class _MacOSRightUtilityRailState extends ConsumerState<MacOSRightUtilityRail> {
                           ),
                         ),
                         onTap: () {
-                          _launchWebUrl('https://www.bnxmail.com/login');
+                          _launchWebUrl('https://mail.bnxmail.com');
                         },
                       ),
                       _buildAppLauncherTile(
@@ -659,10 +765,14 @@ class _MacOSRightUtilityRailState extends ConsumerState<MacOSRightUtilityRail> {
                             ],
                           ),
                           alignment: Alignment.center,
-                          child: const Icon(LucideIcons.shield, color: Color(0xFF374151), size: 22),
+                          child: const Icon(
+                            LucideIcons.shield,
+                            color: Color(0xFF374151),
+                            size: 22,
+                          ),
                         ),
                         onTap: () {
-                          _launchWebUrl('https://www.b2auth.com/');
+                          _launchWebUrl('https://b2auth.com');
                         },
                       ),
                       _buildAppLauncherTile(
@@ -712,7 +822,10 @@ class _MacOSRightUtilityRailState extends ConsumerState<MacOSRightUtilityRail> {
                 // BETA LABS RELEASE Card
                 Container(
                   margin: const EdgeInsets.symmetric(horizontal: 14),
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 16,
+                  ),
                   decoration: BoxDecoration(
                     color: const Color(0xFFFAFAFA),
                     borderRadius: BorderRadius.circular(16),
@@ -726,7 +839,11 @@ class _MacOSRightUtilityRailState extends ConsumerState<MacOSRightUtilityRail> {
                           color: Color(0xFFF3E8FF),
                           shape: BoxShape.circle,
                         ),
-                        child: const Icon(LucideIcons.sparkles, color: Color(0xFF7C3AED), size: 18),
+                        child: const Icon(
+                          LucideIcons.sparkles,
+                          color: Color(0xFF7C3AED),
+                          size: 18,
+                        ),
                       ),
                       const SizedBox(height: 10),
                       const Text(
@@ -797,7 +914,9 @@ class _MacOSRightUtilityRailState extends ConsumerState<MacOSRightUtilityRail> {
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.bold,
-              color: isSelected ? const Color(0xFF1F2937) : const Color(0xFF9CA3AF),
+              color: isSelected
+                  ? const Color(0xFF1F2937)
+                  : const Color(0xFF9CA3AF),
             ),
           ),
           const SizedBox(height: 4),
@@ -847,7 +966,13 @@ class _MacOSRightUtilityRailState extends ConsumerState<MacOSRightUtilityRail> {
   Widget _buildCalculatorPanel() {
     return Column(
       children: [
-        _buildPanelHeader('Calculator', LucideIcons.calculator, const Color(0xFF059669)),
+        _buildPanelHeader(
+          'Calculator',
+          LucideIcons.calculator,
+          const Color(0xFF059669),
+          onRefresh: () =>
+              ref.read(bitToolCalculatorProvider.notifier).loadSessions(),
+        ),
         const Expanded(
           child: SingleChildScrollView(
             padding: EdgeInsets.all(12),
@@ -861,37 +986,386 @@ class _MacOSRightUtilityRailState extends ConsumerState<MacOSRightUtilityRail> {
   // --- Calendar Panel ---
 
   Widget _buildCalendarPanel() {
+    final calState = ref.watch(bitToolCalendarProvider);
+    final selectedYmd = formatYmd(_selectedCalendarDate);
+
     return Column(
       children: [
-        _buildPanelHeader('Calendar', LucideIcons.calendar, const Color(0xFFD97706)),
+        _buildPanelHeader(
+          'Calendar',
+          LucideIcons.calendar,
+          const Color(0xFFD97706),
+          onRefresh: () => ref
+              .read(bitToolCalendarProvider.notifier)
+              .loadForMonth(_selectedCalendarDate),
+        ),
         Expanded(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                CalendarDatePicker(
-                  initialDate: _selectedCalendarDate,
-                  firstDate: DateTime(2020),
-                  lastDate: DateTime(2030),
-                  onDateChanged: (date) {
-                    setState(() => _selectedCalendarDate = date);
-                  },
+          child: Stack(
+            children: [
+              SingleChildScrollView(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    CalendarDatePicker(
+                      initialDate: _selectedCalendarDate,
+                      firstDate: DateTime(2020),
+                      lastDate: DateTime(2030),
+                      onDateChanged: (date) {
+                        setState(() => _selectedCalendarDate = date);
+                        ref
+                            .read(bitToolCalendarProvider.notifier)
+                            .loadForMonth(date);
+                      },
+                    ),
+                    const SizedBox(height: 6),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'Schedule · $selectedYmd',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 12.5,
+                              color: Color(0xFF1F2937),
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        TextButton.icon(
+                          onPressed: _openCalendarAddModal,
+                          icon: const Icon(LucideIcons.plus, size: 14),
+                          label: const Text(
+                            'Add',
+                            style: TextStyle(fontSize: 12),
+                          ),
+                          style: TextButton.styleFrom(
+                            foregroundColor: const Color(0xFFD97706),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (calState.isLoading)
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 16),
+                        child: Center(
+                          child: SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                        ),
+                      ),
+                    if (calState.error != null)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Text(
+                          calState.error!,
+                          style: const TextStyle(
+                            fontSize: 11,
+                            color: Colors.red,
+                          ),
+                        ),
+                      ),
+                    const SizedBox(height: 6),
+                    const Text(
+                      'Month Events',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 11.5,
+                        color: Color(0xFF4B5563),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    if (calState.monthEvents.isEmpty)
+                      const Text(
+                        'No events scheduled for this month.',
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: Color(0xFF9CA3AF),
+                        ),
+                      )
+                    else
+                      ...calState.monthEvents.map(
+                        (e) => _buildEventTile(
+                          e.title,
+                          e.date,
+                          const Color(0xFF2563EB),
+                        ),
+                      ),
+                    const SizedBox(height: 12),
+                    const Text(
+                      'Day Reminders',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 11.5,
+                        color: Color(0xFF4B5563),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    if (calState.dayReminders.isEmpty)
+                      const Text(
+                        'No reminders for selected date.',
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: Color(0xFF9CA3AF),
+                        ),
+                      )
+                    else
+                      ...calState.dayReminders.map(
+                        (rem) => Container(
+                          margin: const EdgeInsets.only(bottom: 6),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: rem.isCompleted
+                                ? const Color(0xFFF3F4F6)
+                                : const Color(
+                                    0xFFFEF3C7,
+                                  ).withValues(alpha: 0.45),
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: const Color(0xFFE5E7EB)),
+                          ),
+                          child: Row(
+                            children: [
+                              InkWell(
+                                onTap: rem.isCompleted
+                                    ? null
+                                    : () => ref
+                                          .read(
+                                            bitToolCalendarProvider.notifier,
+                                          )
+                                          .completeReminder(rem.id),
+                                child: Icon(
+                                  rem.isCompleted
+                                      ? LucideIcons.checkCircle2
+                                      : LucideIcons.circle,
+                                  size: 16,
+                                  color: rem.isCompleted
+                                      ? const Color(0xFF16A34A)
+                                      : const Color(0xFFD97706),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      rem.title,
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                        decoration: rem.isCompleted
+                                            ? TextDecoration.lineThrough
+                                            : null,
+                                        color: const Color(0xFF1F2937),
+                                      ),
+                                    ),
+                                    Text(
+                                      '${rem.date} · ${rem.time}',
+                                      style: const TextStyle(
+                                        fontSize: 10,
+                                        color: Color(0xFF6B7280),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
-                const Divider(height: 24),
-                const Text(
-                  'Upcoming Deadlines',
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF1F2937)),
-                ),
-                const SizedBox(height: 10),
-                _buildEventTile('GST Filing Deadline', '24th this month', const Color(0xFFEF4444)),
-                _buildEventTile('Quarterly Audit Sync', 'End of Quarter', const Color(0xFF2563EB)),
-                _buildEventTile('Staff Payroll Processing', 'Last working day', const Color(0xFF059669)),
-              ],
-            ),
+              ),
+              if (_showCalendarModal) _buildCalendarInPanelModal(),
+            ],
           ),
         ),
       ],
+    );
+  }
+
+  void _openCalendarAddModal() {
+    _calTitleCtrl.clear();
+    _calDescCtrl.clear();
+    _calTimeCtrl.text = '10:00 AM';
+    setState(() {
+      _calendarModalTab = 0;
+      _showCalendarModal = true;
+    });
+  }
+
+  Widget _buildCalendarInPanelModal() {
+    return _buildInPanelModalOverlay(
+      onDismiss: () => setState(() => _showCalendarModal = false),
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.14),
+              blurRadius: 16,
+              offset: const Offset(0, 6),
+            ),
+          ],
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                const Expanded(
+                  child: Text(
+                    'Add to Schedule',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF1F2937),
+                    ),
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(LucideIcons.x, size: 16),
+                  onPressed: () => setState(() => _showCalendarModal = false),
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                for (final entry in [
+                  (0, 'Event'),
+                  (1, 'Reminder'),
+                  (2, 'Note'),
+                ])
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 2),
+                      child: ChoiceChip(
+                        label: Text(
+                          entry.$2,
+                          style: const TextStyle(fontSize: 11),
+                        ),
+                        selected: _calendarModalTab == entry.$1,
+                        onSelected: (_) =>
+                            setState(() => _calendarModalTab = entry.$1),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: _calTitleCtrl,
+              decoration: InputDecoration(
+                labelText: _calendarModalTab == 2 ? 'Note Title' : 'Title',
+                isDense: true,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            if (_calendarModalTab == 1) ...[
+              TextField(
+                controller: _calTimeCtrl,
+                decoration: InputDecoration(
+                  labelText: 'Time',
+                  isDense: true,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+            ],
+            TextField(
+              controller: _calDescCtrl,
+              maxLines: 2,
+              decoration: InputDecoration(
+                labelText: _calendarModalTab == 2
+                    ? 'Note Content'
+                    : 'Description',
+                isDense: true,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                TextButton(
+                  onPressed: () => setState(() => _showCalendarModal = false),
+                  child: const Text('Cancel'),
+                ),
+                const SizedBox(width: 8),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF1D4ED8),
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                  onPressed: () async {
+                    final title = _calTitleCtrl.text.trim();
+                    if (title.isEmpty) return;
+                    final desc = _calDescCtrl.text.trim();
+                    bool ok = false;
+                    if (_calendarModalTab == 0) {
+                      ok = await ref
+                          .read(bitToolCalendarProvider.notifier)
+                          .createEvent(
+                            title: title,
+                            date: _selectedCalendarDate,
+                            description: desc,
+                          );
+                    } else if (_calendarModalTab == 1) {
+                      ok = await ref
+                          .read(bitToolCalendarProvider.notifier)
+                          .createReminder(
+                            title: title,
+                            date: _selectedCalendarDate,
+                            time: _calTimeCtrl.text.trim().isEmpty
+                                ? '10:00 AM'
+                                : _calTimeCtrl.text.trim(),
+                            description: desc,
+                          );
+                    } else {
+                      ok = await ref
+                          .read(bitToolNotesProvider.notifier)
+                          .createNote(
+                            title: title,
+                            content: desc.isEmpty ? title : desc,
+                          );
+                    }
+                    if (ok && mounted) {
+                      setState(() => _showCalendarModal = false);
+                    }
+                  },
+                  child: const Text('Save'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -907,8 +1381,26 @@ class _MacOSRightUtilityRailState extends ConsumerState<MacOSRightUtilityRail> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(title, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF1F2937))),
-          Text(date, style: TextStyle(fontSize: 11, color: color, fontWeight: FontWeight.bold)),
+          Expanded(
+            child: Text(
+              title,
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: Color(0xFF1F2937),
+              ),
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            date,
+            style: TextStyle(
+              fontSize: 11,
+              color: color,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
         ],
       ),
     );
@@ -917,78 +1409,771 @@ class _MacOSRightUtilityRailState extends ConsumerState<MacOSRightUtilityRail> {
   // --- Contacts Panel ---
 
   Widget _buildContactsPanel() {
+    final contactsState = ref.watch(bitToolContactsProvider);
+    final contacts = contactsState.filteredContacts;
+
     return Column(
       children: [
-        _buildPanelHeader('Contacts & Team', LucideIcons.users, const Color(0xFF2563EB)),
+        _buildPanelHeader(
+          'Connections',
+          LucideIcons.users,
+          const Color(0xFF2563EB),
+          onRefresh: () =>
+              ref.read(bitToolContactsProvider.notifier).loadContacts(),
+        ),
         Expanded(
-          child: ListView.separated(
-            padding: const EdgeInsets.all(12),
-            itemCount: _contacts.length,
-            separatorBuilder: (context, index) => const Divider(height: 1),
-            itemBuilder: (ctx, i) {
-              final c = _contacts[i];
-              return ListTile(
-                dense: true,
-                leading: CircleAvatar(
-                  backgroundColor: const Color(0xFFDBEAFE),
-                  child: Text(
-                    c['name']![0],
-                    style: const TextStyle(color: Color(0xFF2563EB), fontWeight: FontWeight.bold),
+          child: Stack(
+            children: [
+              Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          LucideIcons.user,
+                          size: 17,
+                          color: Color(0xFF2563EB),
+                        ),
+                        const SizedBox(width: 8),
+                        const Expanded(
+                          child: Text(
+                            'Global Contacts',
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.bold,
+                              color: Color(0xFF1F2937),
+                            ),
+                          ),
+                        ),
+                        InkWell(
+                          onTap: _openAddContactModal,
+                          borderRadius: BorderRadius.circular(18),
+                          child: Container(
+                            width: 30,
+                            height: 30,
+                            decoration: const BoxDecoration(
+                              color: Color(0xFFEFF6FF),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              LucideIcons.plus,
+                              size: 16,
+                              color: Color(0xFF2563EB),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                title: Text(c['name']!, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
-                subtitle: Text('${c['role']} · ${c['email']}', style: const TextStyle(fontSize: 11)),
-                trailing: const Icon(LucideIcons.mail, size: 16, color: Color(0xFF6B7280)),
-              );
-            },
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+                    child: TextField(
+                      controller: _contactSearchController,
+                      onChanged: (q) => ref
+                          .read(bitToolContactsProvider.notifier)
+                          .setSearchQuery(q),
+                      style: const TextStyle(fontSize: 12),
+                      decoration: InputDecoration(
+                        hintText: 'Search global contacts...',
+                        hintStyle: const TextStyle(
+                          fontSize: 12,
+                          color: Color(0xFF9CA3AF),
+                        ),
+                        prefixIcon: const Icon(
+                          LucideIcons.search,
+                          size: 14,
+                          color: Color(0xFF9CA3AF),
+                        ),
+                        isDense: true,
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 10,
+                        ),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(20),
+                          borderSide: const BorderSide(
+                            color: Color(0xFFE5E7EB),
+                          ),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(20),
+                          borderSide: const BorderSide(
+                            color: Color(0xFFE5E7EB),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (contactsState.error != null)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 4,
+                      ),
+                      child: Text(
+                        contactsState.error!,
+                        style: const TextStyle(fontSize: 11, color: Colors.red),
+                      ),
+                    ),
+                  Expanded(
+                    child: contactsState.isLoading
+                        ? const Center(
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : contacts.isEmpty
+                        ? const Center(
+                            child: Text(
+                              'No contacts found',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Color(0xFF9CA3AF),
+                              ),
+                            ),
+                          )
+                        : ListView.builder(
+                            padding: const EdgeInsets.symmetric(horizontal: 14),
+                            itemCount: contacts.length,
+                            itemBuilder: (ctx, i) {
+                              final c = contacts[i];
+                              final displayName = c.fullName.isEmpty
+                                  ? c.email
+                                  : c.fullName;
+                              final badgeText =
+                                  (c.company.isEmpty
+                                          ? 'CLIKS BUSINESS'
+                                          : c.company)
+                                      .toUpperCase();
+                              return Container(
+                                margin: const EdgeInsets.only(bottom: 10),
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: const Color(0xFFE5E7EB),
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withValues(
+                                        alpha: 0.03,
+                                      ),
+                                      blurRadius: 4,
+                                      offset: const Offset(0, 1),
+                                    ),
+                                  ],
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          child: Text(
+                                            displayName,
+                                            style: const TextStyle(
+                                              fontWeight: FontWeight.bold,
+                                              fontSize: 13,
+                                              color: Color(0xFF1F2937),
+                                            ),
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 7,
+                                            vertical: 2,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xFFDCFCE7),
+                                            borderRadius: BorderRadius.circular(
+                                              6,
+                                            ),
+                                          ),
+                                          child: Text(
+                                            badgeText,
+                                            style: const TextStyle(
+                                              fontSize: 9,
+                                              fontWeight: FontWeight.bold,
+                                              color: Color(0xFF15803D),
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 6),
+                                        InkWell(
+                                          onTap: () => _openEditContactModal(c),
+                                          child: const Icon(
+                                            LucideIcons.pencil,
+                                            size: 13,
+                                            color: Color(0xFF6B7280),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    if (c.email.isNotEmpty) ...[
+                                      const SizedBox(height: 6),
+                                      Row(
+                                        children: [
+                                          const Icon(
+                                            LucideIcons.mail,
+                                            size: 12,
+                                            color: Color(0xFF6B7280),
+                                          ),
+                                          const SizedBox(width: 6),
+                                          Expanded(
+                                            child: Text(
+                                              c.email,
+                                              style: const TextStyle(
+                                                fontSize: 11.5,
+                                                color: Color(0xFF4B5563),
+                                              ),
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                    if (c.phone.isNotEmpty) ...[
+                                      const SizedBox(height: 4),
+                                      Row(
+                                        children: [
+                                          const Icon(
+                                            LucideIcons.phone,
+                                            size: 12,
+                                            color: Color(0xFF6B7280),
+                                          ),
+                                          const SizedBox(width: 6),
+                                          Expanded(
+                                            child: Text(
+                                              c.phone,
+                                              style: const TextStyle(
+                                                fontSize: 11.5,
+                                                color: Color(0xFF4B5563),
+                                              ),
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                    if (c.role.isNotEmpty) ...[
+                                      const SizedBox(height: 4),
+                                      Row(
+                                        children: [
+                                          const Icon(
+                                            LucideIcons.briefcase,
+                                            size: 12,
+                                            color: Color(0xFF6B7280),
+                                          ),
+                                          const SizedBox(width: 6),
+                                          Expanded(
+                                            child: Text(
+                                              c.role,
+                                              style: const TextStyle(
+                                                fontSize: 11.5,
+                                                color: Color(0xFF4B5563),
+                                              ),
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              );
+                            },
+                          ),
+                  ),
+                ],
+              ),
+              if (_showContactModal) _buildContactInPanelModal(contactsState),
+            ],
           ),
         ),
       ],
     );
   }
 
-  // --- Security Panel ---
+  void _openAddContactModal() {
+    _contactNameCtrl.clear();
+    _contactEmailCtrl.clear();
+    _contactPhoneCtrl.clear();
+    setState(() {
+      _editingContact = null;
+      _contactRole = 'Customer';
+      _showContactModal = true;
+    });
+  }
 
-  Widget _buildSecurityPanel() {
-    return Column(
-      children: [
-        _buildPanelHeader('B2Auth Security', LucideIcons.shieldCheck, const Color(0xFF0D9488)),
-        Expanded(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
-            child: Column(
+  void _openEditContactModal(BitToolContact contact) {
+    _contactNameCtrl.text = contact.fullName;
+    _contactEmailCtrl.text = contact.email;
+    _contactPhoneCtrl.text = contact.phone;
+    final matchedRole = _contactRoles.firstWhere(
+      (r) => r.toLowerCase() == contact.role.trim().toLowerCase(),
+      orElse: () => 'Customer',
+    );
+    setState(() {
+      _editingContact = contact;
+      _contactRole = matchedRole;
+      _showContactModal = true;
+    });
+  }
+
+  Widget _buildContactInPanelModal(BitToolContactsState contactsState) {
+    final isEditing = _editingContact != null;
+    return _buildInPanelModalOverlay(
+      onDismiss: () => setState(() => _showContactModal = false),
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.14),
+              blurRadius: 16,
+              offset: const Offset(0, 6),
+            ),
+          ],
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    isEditing ? 'Edit Contact' : 'Create New Contact',
+                    style: const TextStyle(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF1F2937),
+                    ),
+                  ),
+                ),
+                if (isEditing) ...[
+                  IconButton(
+                    tooltip: 'Delete Contact',
+                    icon: const Icon(
+                      LucideIcons.trash2,
+                      size: 16,
+                      color: Colors.red,
+                    ),
+                    onPressed: () async {
+                      await ref
+                          .read(bitToolContactsProvider.notifier)
+                          .deleteContact(_editingContact!.id);
+                      if (mounted) {
+                        setState(() => _showContactModal = false);
+                      }
+                    },
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(),
+                  ),
+                  const SizedBox(width: 8),
+                ],
+                IconButton(
+                  icon: const Icon(LucideIcons.x, size: 16),
+                  onPressed: () => setState(() => _showContactModal = false),
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            const Text(
+              'FULL NAME *',
+              style: TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.bold,
+                color: Color(0xFF6B7280),
+              ),
+            ),
+            const SizedBox(height: 4),
+            TextField(
+              controller: _contactNameCtrl,
+              style: const TextStyle(fontSize: 12.5),
+              decoration: InputDecoration(
+                hintText: 'e.g. John Doe',
+                isDense: true,
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 10,
+                ),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            const Text(
+              'EMAIL ADDRESS',
+              style: TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.bold,
+                color: Color(0xFF6B7280),
+              ),
+            ),
+            const SizedBox(height: 4),
+            TextField(
+              controller: _contactEmailCtrl,
+              style: const TextStyle(fontSize: 12.5),
+              decoration: InputDecoration(
+                hintText: 'john@example.com',
+                isDense: true,
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 10,
+                ),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFCCFBF1),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Row(
-                    children: const [
-                      Icon(LucideIcons.shieldCheck, color: Color(0xFF0D9488), size: 24),
-                      SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text('Enterprise Session Protected', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Color(0xFF134E4A))),
-                            SizedBox(height: 2),
-                            Text('Hardware token & IP bound security verified.', style: TextStyle(fontSize: 10, color: Color(0xFF0F766E))),
-                          ],
+                Expanded(
+                  flex: 6,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'PHONE NUMBER',
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFF6B7280),
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      TextField(
+                        controller: _contactPhoneCtrl,
+                        style: const TextStyle(fontSize: 12),
+                        decoration: InputDecoration(
+                          hintText: '+1 (555) 000-0000',
+                          isDense: true,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 10,
+                          ),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
                         ),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 16),
-                const Text('Security Status', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                const SizedBox(width: 8),
+                Expanded(
+                  flex: 5,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'ROLE',
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFF6B7280),
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      DropdownButtonFormField<String>(
+                        initialValue: _contactRole,
+                        isExpanded: true,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: Color(0xFF1F2937),
+                        ),
+                        decoration: InputDecoration(
+                          isDense: true,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 8,
+                          ),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                        items: _contactRoles
+                            .map(
+                              (r) => DropdownMenuItem(
+                                value: r,
+                                child: Text(r, overflow: TextOverflow.ellipsis),
+                              ),
+                            )
+                            .toList(),
+                        onChanged: (v) {
+                          if (v != null) setState(() => _contactRole = v);
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            if (contactsState.error != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                contactsState.error!,
+                style: const TextStyle(fontSize: 11, color: Colors.red),
+              ),
+            ],
+            const SizedBox(height: 14),
+            Wrap(
+              alignment: WrapAlignment.end,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 6,
+              children: [
+                TextButton(
+                  onPressed: () => setState(() => _showContactModal = false),
+                  child: const Text('Cancel'),
+                ),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF1D4ED8),
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 10,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                  onPressed: () async {
+                    final fullName = _contactNameCtrl.text.trim();
+                    if (fullName.isEmpty) return;
+                    final parts = fullName.split(RegExp(r'\s+'));
+                    final first = parts.first;
+                    final last = parts.length > 1
+                        ? parts.sublist(1).join(' ')
+                        : '';
+                    final bool ok;
+                    if (isEditing) {
+                      ok = await ref
+                          .read(bitToolContactsProvider.notifier)
+                          .updateContact(
+                            id: _editingContact!.id,
+                            firstName: first,
+                            lastName: last,
+                            email: _contactEmailCtrl.text.trim(),
+                            phone: _contactPhoneCtrl.text.trim(),
+                            company: _editingContact!.company,
+                            role: _contactRole,
+                          );
+                    } else {
+                      ok = await ref
+                          .read(bitToolContactsProvider.notifier)
+                          .addContact(
+                            firstName: first,
+                            lastName: last,
+                            email: _contactEmailCtrl.text.trim(),
+                            phone: _contactPhoneCtrl.text.trim(),
+                            company: 'CLIK BUSINESS',
+                            role: _contactRole,
+                          );
+                    }
+                    if (ok && mounted) {
+                      setState(() => _showContactModal = false);
+                    }
+                  },
+                  child: Text(
+                    isEditing ? 'Update Contact' : 'Create Contact',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 12,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // --- On-Screen Keyboard Panel (Local Only, Zero API Calls) ---
+
+  Widget _buildKeyboardPanel() {
+    const letterRows = [
+      ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'],
+      ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l'],
+      ['z', 'x', 'c', 'v', 'b', 'n', 'm'],
+    ];
+    const symbolRows = [
+      ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'],
+      ['@', '#', '₹', '\$', '%', '&', '*', '-', '+', '='],
+      ['(', ')', '/', ':', ';', ',', '.'],
+    ];
+    final rows = _keyboardSymbols ? symbolRows : letterRows;
+
+    return Column(
+      children: [
+        _buildPanelHeader(
+          'Keyboard',
+          LucideIcons.keyboard,
+          const Color(0xFF7C3AED),
+        ),
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Container(
+                  height: 90,
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF9FAFB),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: const Color(0xFFE5E7EB)),
+                  ),
+                  child: SingleChildScrollView(
+                    child: Text(
+                      _keyboardBuffer.isEmpty
+                          ? 'Tap keys below to compose text...'
+                          : _keyboardBuffer,
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: _keyboardBuffer.isEmpty
+                            ? const Color(0xFF9CA3AF)
+                            : const Color(0xFF1F2937),
+                      ),
+                    ),
+                  ),
+                ),
                 const SizedBox(height: 8),
-                _buildSecurityCheck('Two-Factor Authentication', true),
-                _buildSecurityCheck('Encrypted Audit Trail', true),
-                _buildSecurityCheck('PIN Lock on Sign-in', true),
-                _buildSecurityCheck('Active Device Monitoring', true),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: _keyboardBuffer.isEmpty
+                            ? null
+                            : () async {
+                                await Clipboard.setData(
+                                  ClipboardData(text: _keyboardBuffer),
+                                );
+                              },
+                        icon: const Icon(LucideIcons.copy, size: 13),
+                        label: const Text(
+                          'Copy',
+                          style: TextStyle(fontSize: 11.5),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: _keyboardBuffer.isEmpty
+                            ? null
+                            : () => setState(() => _keyboardBuffer = ''),
+                        icon: const Icon(LucideIcons.trash2, size: 13),
+                        label: const Text(
+                          'Clear',
+                          style: TextStyle(fontSize: 11.5),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                for (final row in rows) ...[
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      for (final key in row)
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.all(2),
+                            child: InkWell(
+                              onTap: () {
+                                final ch = (!_keyboardSymbols && _keyboardShift)
+                                    ? key.toUpperCase()
+                                    : key;
+                                setState(() => _keyboardBuffer += ch);
+                              },
+                              borderRadius: BorderRadius.circular(6),
+                              child: Container(
+                                height: 34,
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(6),
+                                  border: Border.all(
+                                    color: const Color(0xFFE5E7EB),
+                                  ),
+                                ),
+                                child: Text(
+                                  (!_keyboardSymbols && _keyboardShift)
+                                      ? key.toUpperCase()
+                                      : key,
+                                  style: const TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: Color(0xFF1F2937),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                ],
+                const SizedBox(height: 4),
+                Row(
+                  children: [
+                    Expanded(
+                      flex: 2,
+                      child: _buildKeyActionBtn(
+                        _keyboardSymbols ? 'ABC' : '123',
+                        () => setState(
+                          () => _keyboardSymbols = !_keyboardSymbols,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      flex: 2,
+                      child: _buildKeyActionBtn(
+                        _keyboardShift ? 'CAPS' : 'Shift',
+                        () => setState(() => _keyboardShift = !_keyboardShift),
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      flex: 4,
+                      child: _buildKeyActionBtn(
+                        'Space',
+                        () => setState(() => _keyboardBuffer += ' '),
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      flex: 2,
+                      child: _buildKeyActionBtn('⌫', () {
+                        if (_keyboardBuffer.isNotEmpty) {
+                          setState(
+                            () => _keyboardBuffer = _keyboardBuffer.substring(
+                              0,
+                              _keyboardBuffer.length - 1,
+                            ),
+                          );
+                        }
+                      }),
+                    ),
+                  ],
+                ),
               ],
             ),
           ),
@@ -997,145 +2182,798 @@ class _MacOSRightUtilityRailState extends ConsumerState<MacOSRightUtilityRail> {
     );
   }
 
-  Widget _buildSecurityCheck(String title, bool enabled) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(
-        children: [
-          Icon(enabled ? LucideIcons.checkCircle2 : LucideIcons.xCircle, color: enabled ? const Color(0xFF16A34A) : Colors.red, size: 16),
-          const SizedBox(width: 10),
-          Text(title, style: const TextStyle(fontSize: 12, color: Color(0xFF374151))),
-        ],
+  Widget _buildKeyActionBtn(String label, VoidCallback onTap) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(6),
+      child: Container(
+        height: 34,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: const Color(0xFFF3F4F6),
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(color: const Color(0xFFE5E7EB)),
+        ),
+        child: Text(
+          label,
+          style: const TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.bold,
+            color: Color(0xFF374151),
+          ),
+        ),
       ),
     );
   }
 
-  // --- Quick Notes Panel ---
+  // --- Notes Panel (Global Notes 2-Column Colored Grid) ---
+
+  static const List<String> _noteColorPalette = [
+    '#FFFFFF',
+    '#FCA5A5',
+    '#F59E0B',
+    '#FEF08A',
+    '#BBF7D0',
+    '#99F6E4',
+    '#BAE6FD',
+    '#BFDBFE',
+    '#DDD6FE',
+    '#FBCFE8',
+    '#E7D3B8',
+    '#E5E7EB',
+  ];
+
+  Color _parseNoteColor(String hex) {
+    final cleaned = hex.replaceAll('#', '').trim();
+    if (cleaned.length == 6) {
+      final parsed = int.tryParse('FF$cleaned', radix: 16);
+      if (parsed != null) return Color(parsed);
+    }
+    return const Color(0xFFFEF3C7);
+  }
 
   Widget _buildNotesPanel() {
+    final notesState = ref.watch(bitToolNotesProvider);
+
     return Column(
       children: [
-        _buildPanelHeader('Quick Notes', LucideIcons.squarePen, const Color(0xFF2563EB)),
-        Padding(
-          padding: const EdgeInsets.all(12),
-          child: Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  controller: _noteController,
-                  style: const TextStyle(fontSize: 12),
-                  decoration: InputDecoration(
-                    hintText: 'Add a quick note...',
-                    hintStyle: const TextStyle(fontSize: 12, color: Color(0xFF9CA3AF)),
-                    isDense: true,
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-                  ),
-                  onSubmitted: (val) {
-                    if (val.trim().isNotEmpty) {
-                      setState(() {
-                        _notes.add(val.trim());
-                        _noteController.clear();
-                      });
-                    }
-                  },
-                ),
-              ),
-              const SizedBox(width: 8),
-              IconButton(
-                icon: const Icon(LucideIcons.plus, color: Color(0xFF2563EB)),
-                onPressed: () {
-                  final text = _noteController.text.trim();
-                  if (text.isNotEmpty) {
-                    setState(() {
-                      _notes.add(text);
-                      _noteController.clear();
-                    });
-                  }
-                },
-              ),
-            ],
-          ),
+        _buildPanelHeader(
+          'Notes',
+          LucideIcons.squarePen,
+          const Color(0xFFCA8A04),
+          onRefresh: () => ref.read(bitToolNotesProvider.notifier).loadNotes(),
         ),
         Expanded(
-          child: ListView.builder(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            itemCount: _notes.length,
-            itemBuilder: (ctx, i) {
-              return Container(
-                margin: const EdgeInsets.only(bottom: 8),
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF9FAFB),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: const Color(0xFFE5E7EB)),
-                ),
-                child: Row(
-                  children: [
-                    Expanded(child: Text(_notes[i], style: const TextStyle(fontSize: 12, color: Color(0xFF374151)))),
-                    IconButton(
-                      icon: const Icon(LucideIcons.trash2, size: 14, color: Color(0xFF9CA3AF)),
-                      onPressed: () => setState(() => _notes.removeAt(i)),
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(),
+          child: Stack(
+            children: [
+              Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          LucideIcons.fileText,
+                          size: 17,
+                          color: Color(0xFFCA8A04),
+                        ),
+                        const SizedBox(width: 8),
+                        const Expanded(
+                          child: Text(
+                            'Global Notes',
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.bold,
+                              color: Color(0xFF1F2937),
+                            ),
+                          ),
+                        ),
+                        InkWell(
+                          onTap: _openAddNoteModal,
+                          borderRadius: BorderRadius.circular(18),
+                          child: Container(
+                            width: 30,
+                            height: 30,
+                            decoration: const BoxDecoration(
+                              color: Color(0xFFFEF9C3),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              LucideIcons.plus,
+                              size: 16,
+                              color: Color(0xFFCA8A04),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
-              );
-            },
+                  ),
+                  if (notesState.error != null)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 4,
+                      ),
+                      child: Text(
+                        notesState.error!,
+                        style: const TextStyle(fontSize: 11, color: Colors.red),
+                      ),
+                    ),
+                  Expanded(
+                    child: notesState.isLoading
+                        ? const Center(
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : notesState.notes.isEmpty
+                        ? const Center(
+                            child: Text(
+                              'No notes yet',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Color(0xFF9CA3AF),
+                              ),
+                            ),
+                          )
+                        : GridView.builder(
+                            padding: const EdgeInsets.all(12),
+                            gridDelegate:
+                                const SliverGridDelegateWithFixedCrossAxisCount(
+                                  crossAxisCount: 2,
+                                  crossAxisSpacing: 8,
+                                  mainAxisSpacing: 8,
+                                  childAspectRatio: 1.08,
+                                ),
+                            itemCount: notesState.notes.length,
+                            itemBuilder: (ctx, i) {
+                              final note = notesState.notes[i];
+                              final bg = _parseNoteColor(note.color);
+                              final appLabel = note.applicationName.isEmpty
+                                  ? 'CLIKS BUSINESS'
+                                  : note.applicationName.toUpperCase();
+                              return InkWell(
+                                onTap: () => _openEditNoteModal(note),
+                                borderRadius: BorderRadius.circular(14),
+                                child: Container(
+                                  padding: const EdgeInsets.all(10),
+                                  decoration: BoxDecoration(
+                                    color: bg,
+                                    borderRadius: BorderRadius.circular(14),
+                                    border: Border.all(
+                                      color: Colors.black.withValues(
+                                        alpha: 0.06,
+                                      ),
+                                    ),
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Expanded(
+                                            child: Text(
+                                              note.title,
+                                              style: const TextStyle(
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.bold,
+                                                color: Color(0xFF1F2937),
+                                              ),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 4),
+                                          Flexible(
+                                            child: Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                horizontal: 5,
+                                                vertical: 1.5,
+                                              ),
+                                              decoration: BoxDecoration(
+                                                color: Colors.white.withValues(
+                                                  alpha: 0.78,
+                                                ),
+                                                borderRadius:
+                                                    BorderRadius.circular(6),
+                                              ),
+                                              child: Text(
+                                                appLabel,
+                                                style: const TextStyle(
+                                                  fontSize: 7.5,
+                                                  fontWeight: FontWeight.bold,
+                                                  color: Color(0xFF1D4ED8),
+                                                ),
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 6),
+                                      Expanded(
+                                        child: Text(
+                                          note.content,
+                                          style: const TextStyle(
+                                            fontSize: 11,
+                                            color: Color(0xFF374151),
+                                          ),
+                                          maxLines: 4,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                  ),
+                ],
+              ),
+              if (_showNoteModal) _buildNoteInPanelModal(notesState),
+            ],
           ),
         ),
       ],
     );
   }
 
-  // --- Generic Panel Header Helper ---
+  void _openAddNoteModal() {
+    _noteTitleCtrl.clear();
+    _noteContentCtrl.clear();
+    setState(() {
+      _editingNote = null;
+      _noteColorHex = '#FFFFFF';
+      _notePinned = false;
+      _showNoteModal = true;
+    });
+  }
 
-  Widget _buildPanelHeader(String title, IconData icon, Color color) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 16, 12, 12),
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: Color(0xFFF3F4F6))),
-      ),
-      child: Row(
-        children: [
-          Icon(icon, color: color, size: 18),
-          const SizedBox(width: 8),
-          Text(
-            title,
-            style: const TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.bold,
-              color: Color(0xFF1F2937),
+  void _openEditNoteModal(BitToolNote note) {
+    _noteTitleCtrl.text = note.title;
+    _noteContentCtrl.text = note.content;
+    setState(() {
+      _editingNote = note;
+      _noteColorHex = note.color;
+      _notePinned = note.isPinned;
+      _showNoteModal = true;
+    });
+  }
+
+  Widget _buildNoteInPanelModal(BitToolNotesState notesState) {
+    final isEditing = _editingNote != null;
+    final cardBg = _parseNoteColor(_noteColorHex);
+
+    return _buildInPanelModalOverlay(
+      onDismiss: () => setState(() => _showNoteModal = false),
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: cardBg,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: Colors.black.withValues(alpha: 0.08)),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.14),
+              blurRadius: 16,
+              offset: const Offset(0, 6),
             ),
-          ),
-          const Spacer(),
-          IconButton(
-            icon: const Icon(LucideIcons.x, size: 18, color: Color(0xFF6B7280)),
-            onPressed: () {
-              setState(() => _activeTool = null);
-              ref.read(macosBetaAppsVisibleProvider.notifier).state = false;
-            },
-            tooltip: 'Close panel',
-            padding: EdgeInsets.zero,
-            constraints: const BoxConstraints(),
-          ),
-        ],
+          ],
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    isEditing ? 'Edit Note' : 'New Note',
+                    style: const TextStyle(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF1F2937),
+                    ),
+                  ),
+                ),
+                if (isEditing) ...[
+                  IconButton(
+                    tooltip: 'Delete Note',
+                    icon: const Icon(
+                      LucideIcons.trash2,
+                      size: 16,
+                      color: Colors.red,
+                    ),
+                    onPressed: () async {
+                      await ref
+                          .read(bitToolNotesProvider.notifier)
+                          .deleteNote(_editingNote!.id);
+                      if (mounted) {
+                        setState(() => _showNoteModal = false);
+                      }
+                    },
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(),
+                  ),
+                  const SizedBox(width: 8),
+                ],
+                IconButton(
+                  icon: const Icon(LucideIcons.x, size: 16),
+                  onPressed: () => setState(() => _showNoteModal = false),
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: _noteTitleCtrl,
+              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+              decoration: const InputDecoration(
+                hintText: 'Title',
+                border: InputBorder.none,
+                isDense: true,
+              ),
+            ),
+            const SizedBox(height: 4),
+            TextField(
+              controller: _noteContentCtrl,
+              maxLines: 4,
+              style: const TextStyle(fontSize: 12.5),
+              decoration: const InputDecoration(
+                hintText: 'Take a note...',
+                border: InputBorder.none,
+                isDense: true,
+              ),
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: Wrap(
+                    spacing: 5,
+                    runSpacing: 5,
+                    children: _noteColorPalette.map((hex) {
+                      final selected = hex == _noteColorHex;
+                      return InkWell(
+                        onTap: () => setState(() => _noteColorHex = hex),
+                        child: Container(
+                          width: 18,
+                          height: 18,
+                          decoration: BoxDecoration(
+                            color: _parseNoteColor(hex),
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: selected
+                                  ? const Color(0xFF1D4ED8)
+                                  : Colors.black26,
+                              width: selected ? 2 : 1,
+                            ),
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                InkWell(
+                  onTap: () => setState(() => _notePinned = !_notePinned),
+                  borderRadius: BorderRadius.circular(8),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 4,
+                      vertical: 2,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          LucideIcons.pin,
+                          size: 13,
+                          color: _notePinned
+                              ? const Color(0xFF1D4ED8)
+                              : const Color(0xFF6B7280),
+                        ),
+                        const SizedBox(width: 3),
+                        Text(
+                          'Pinned',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: _notePinned
+                                ? FontWeight.bold
+                                : FontWeight.w500,
+                            color: _notePinned
+                                ? const Color(0xFF1D4ED8)
+                                : const Color(0xFF6B7280),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            if (notesState.error != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                notesState.error!,
+                style: const TextStyle(fontSize: 11, color: Colors.red),
+              ),
+            ],
+            const SizedBox(height: 12),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF1D4ED8),
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(vertical: 11),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+              onPressed: () async {
+                final title = _noteTitleCtrl.text.trim();
+                final content = _noteContentCtrl.text.trim();
+                if (title.isEmpty && content.isEmpty) return;
+                final bool ok;
+                if (isEditing) {
+                  ok = await ref
+                      .read(bitToolNotesProvider.notifier)
+                      .updateNote(
+                        id: _editingNote!.id,
+                        title: title.isEmpty ? _editingNote!.title : title,
+                        content: content,
+                        color: _noteColorHex,
+                        isPinned: _notePinned,
+                      );
+                } else {
+                  ok = await ref
+                      .read(bitToolNotesProvider.notifier)
+                      .createNote(
+                        title: title.isEmpty ? 'Note' : title,
+                        content: content.isEmpty ? title : content,
+                        color: _noteColorHex,
+                        isPinned: _notePinned,
+                      );
+                }
+                if (ok && mounted) {
+                  setState(() => _showNoteModal = false);
+                }
+              },
+              child: Text(
+                isEditing ? 'Update Note' : 'Save Note',
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 12.5,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 
-  void _showAddUtilityDialog() {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Add Utilities to Rail'),
-        content: const Text('Select tools and shortcuts to pin to your quick rail.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Done'),
+  // --- Weather Panel (7 Preset Cities + Open-Meteo + Fallback) ---
+
+  Widget _buildWeatherPanel() {
+    final weatherState = ref.watch(bitToolCityWeatherProvider);
+    final forecast = weatherState.forecast;
+
+    return Column(
+      children: [
+        _buildPanelHeader(
+          'Weather',
+          LucideIcons.cloudSun,
+          const Color(0xFF0284C7),
+          onRefresh: () => ref
+              .read(bitToolCityWeatherProvider.notifier)
+              .loadCity(weatherState.selectedCity),
+        ),
+        Expanded(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: bitToolWeatherCities.map((c) {
+                    final selected = c.name == weatherState.selectedCity;
+                    return ChoiceChip(
+                      label: Text(c.name, style: const TextStyle(fontSize: 11)),
+                      selected: selected,
+                      onSelected: (_) => ref
+                          .read(bitToolCityWeatherProvider.notifier)
+                          .loadCity(c.name),
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: 14),
+                if (weatherState.isLoading)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 24),
+                    child: Center(
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                  )
+                else if (forecast == null && weatherState.error != null)
+                  Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFEE2E2),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          weatherState.error!,
+                          style: const TextStyle(
+                            fontSize: 11.5,
+                            color: Color(0xFFB91C1C),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        OutlinedButton.icon(
+                          onPressed: () => ref
+                              .read(bitToolCityWeatherProvider.notifier)
+                              .loadCity(weatherState.selectedCity),
+                          icon: const Icon(LucideIcons.refreshCw, size: 13),
+                          label: const Text(
+                            'Retry',
+                            style: TextStyle(fontSize: 11.5),
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                else if (forecast != null) ...[
+                  Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFE0F2FE).withValues(alpha: 0.6),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: const Color(0xFFBAE6FD)),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              forecast.cityName,
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.bold,
+                                color: Color(0xFF0C4A6E),
+                              ),
+                            ),
+                            if (forecast.isFallback)
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFFEF3C7),
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: const Text(
+                                  'Offline Fallback',
+                                  style: TextStyle(
+                                    fontSize: 9.5,
+                                    fontWeight: FontWeight.bold,
+                                    color: Color(0xFFB45309),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          '${forecast.currentTemp.toStringAsFixed(1)}°C',
+                          style: const TextStyle(
+                            fontSize: 28,
+                            fontWeight: FontWeight.w900,
+                            color: Color(0xFF0369A1),
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Humidity: ${forecast.humidity.toStringAsFixed(0)}%  ·  Wind: ${forecast.windSpeed.toStringAsFixed(1)} km/h',
+                          style: const TextStyle(
+                            fontSize: 11.5,
+                            color: Color(0xFF0369A1),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  const Text(
+                    '7-Day Forecast',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF1F2937),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  ...forecast.daily.map(
+                    (day) => Container(
+                      margin: const EdgeInsets.only(bottom: 6),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF9FAFB),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: const Color(0xFFE5E7EB)),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            day.date,
+                            style: const TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFF374151),
+                            ),
+                          ),
+                          Text(
+                            '${day.minTemp.toStringAsFixed(0)}° / ${day.maxTemp.toStringAsFixed(0)}°C',
+                            style: const TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.bold,
+                              color: Color(0xFF0284C7),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
           ),
+        ),
+      ],
+    );
+  }
+
+  // --- Cloud Status Pill & Panel Header ---
+
+  Widget _buildCloudStatusPill() {
+    final conn = ref.watch(bitToolConnectionProvider);
+    final Color dotColor;
+    final Color bgColor;
+    final String label;
+
+    if (conn.isLoading) {
+      dotColor = const Color(0xFFD97706);
+      bgColor = const Color(0xFFFEF3C7);
+      label = 'Bit Tool Cloud: Connecting...';
+    } else if (conn.isConnected) {
+      dotColor = const Color(0xFF16A34A);
+      bgColor = const Color(0xFFDCFCE7);
+      final email = conn.profile?.email ?? '';
+      label = email.isNotEmpty
+          ? 'Bit Tool Cloud: $email'
+          : 'Bit Tool Cloud: Connected';
+    } else {
+      dotColor = const Color(0xFFDC2626);
+      bgColor = const Color(0xFFFEE2E2);
+      label = 'Bit Tool Cloud: Offline (Tap to retry)';
+    }
+
+    return InkWell(
+      onTap: () =>
+          ref.read(bitToolConnectionProvider.notifier).checkConnection(),
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        decoration: BoxDecoration(
+          color: bgColor,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 7,
+              height: 7,
+              decoration: BoxDecoration(
+                color: dotColor,
+                shape: BoxShape.circle,
+              ),
+            ),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w600,
+                  color: dotColor,
+                ),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPanelHeader(
+    String title,
+    IconData icon,
+    Color color, {
+    VoidCallback? onRefresh,
+  }) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 14, 12, 10),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: Color(0xFFF3F4F6))),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, color: color, size: 18),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFF1F2937),
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              if (onRefresh != null) ...[
+                IconButton(
+                  icon: const Icon(
+                    LucideIcons.refreshCw,
+                    size: 15,
+                    color: Color(0xFF6B7280),
+                  ),
+                  onPressed: onRefresh,
+                  tooltip: 'Refresh',
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(),
+                ),
+                const SizedBox(width: 8),
+              ],
+              IconButton(
+                icon: const Icon(
+                  LucideIcons.x,
+                  size: 18,
+                  color: Color(0xFF6B7280),
+                ),
+                onPressed: () {
+                  setState(() => _activeTool = null);
+                  ref.read(macosBetaAppsVisibleProvider.notifier).state = false;
+                },
+                tooltip: 'Close panel',
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          _buildCloudStatusPill(),
         ],
       ),
     );
