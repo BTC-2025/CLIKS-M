@@ -12,6 +12,7 @@ import 'package:clicks_business_frontend/features/bit_tool/client/bit_tool_api_c
 import 'package:clicks_business_frontend/features/bit_tool/providers/bit_tool_provider.dart';
 import 'package:clicks_business_frontend/features/bit_tool/services/bit_tool_api_services.dart';
 import 'package:clicks_business_frontend/features/navigation/widgets/macos_right_utility_rail.dart';
+import 'package:clicks_business_frontend/features/navigation/widgets/sidebar_utility_rail.dart';
 import 'package:clicks_business_frontend/widgets/calculator/beta_calculator.dart';
 
 void main() {
@@ -93,15 +94,15 @@ void main() {
                     'title': 'Fallback Log',
                     'mode': 'gst',
                     'currency': 'INR',
-                    'totalAmount': 118.0,
+                    'totalAmount': '118.00',
                     'items': [
                       {
                         'id': 'i1',
                         'sessionId': 's-fallback',
-                        'sequence': 1,
-                        'value': 100.0,
+                        'sequence': '1',
+                        'value': '100.00',
                         'operator': '=',
-                        'runningTotal': 100.0,
+                        'runningTotal': '100.00',
                       },
                     ],
                   },
@@ -113,10 +114,12 @@ void main() {
           if (req.method == 'POST' && req.url.path.endsWith('/sessions')) {
             final body = jsonDecode(req.body) as Map<String, dynamic>;
             expect(body.containsKey('applicationName'), isFalse);
-            expect(
-              const ['normal', 'business', 'scientific', 'compare'],
-              contains(body['mode']),
-            );
+            expect(const [
+              'normal',
+              'business',
+              'scientific',
+              'compare',
+            ], contains(body['mode']));
             return http.Response(
               jsonEncode({
                 'data': {
@@ -658,6 +661,111 @@ void main() {
         await tester.tap(find.text('Save'));
         await tester.pumpAndSettle();
         expect(find.text('Add to Schedule'), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'SidebarUtilityRail (mobile/all OS) renders 7 Bit Tool buttons, removes OCR/Translate/News, and connects Contacts & Calculator APIs without overflow',
+      (tester) async {
+        tester.view.physicalSize = const Size(360, 800);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() => tester.view.resetPhysicalSize());
+
+        final mockHttp = MockClient((req) async {
+          final path = req.url.path;
+          if (path.endsWith('/users/me')) {
+            return http.Response(
+              jsonEncode({
+                'user': {'id': 'u1', 'email': 'mobile@cliks.in'},
+              }),
+              200,
+            );
+          }
+          if (path.endsWith('/contacts/get-all')) {
+            return http.Response(
+              jsonEncode({
+                'contacts': [
+                  {
+                    'id': 'c1',
+                    'firstName': 'Kamesh',
+                    'lastName': 'R',
+                    'email': 'kamesh@cliks.in',
+                    'company': 'CLIK BUSINESS',
+                  },
+                ],
+              }),
+              200,
+            );
+          }
+          if (path.endsWith('/history') || path.endsWith('/history/all')) {
+            return http.Response(
+              jsonEncode({
+                'sessions': [
+                  {
+                    'id': 's1',
+                    'title': 'Mobile Log',
+                    'mode': 'business',
+                    'currency': 'INR',
+                    'totalAmount': '16.0',
+                    'items': [
+                      {
+                        'id': 'i1',
+                        'sessionId': 's1',
+                        'sequence': '1',
+                        'value': '16.0',
+                        'operator': '=',
+                        'runningTotal': '16.0',
+                      },
+                    ],
+                  },
+                ],
+              }),
+              200,
+            );
+          }
+          return http.Response('{}', 200);
+        });
+
+        final client = BitToolApiClient(
+          httpClient: mockHttp,
+          tokenReader: () async => 'jwt',
+        );
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [bitToolApiClientProvider.overrideWithValue(client)],
+            child: const MaterialApp(
+              home: Scaffold(
+                body: SizedBox(
+                  width: 300,
+                  child: SingleChildScrollView(child: SidebarUtilityRail()),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.byTooltip('Beta'), findsOneWidget);
+        expect(find.byTooltip('Calendar'), findsOneWidget);
+        expect(find.byTooltip('Calculator'), findsOneWidget);
+        expect(find.byTooltip('Contacts'), findsOneWidget);
+        expect(find.byTooltip('Keyboard'), findsOneWidget);
+        expect(find.byTooltip('Notes'), findsOneWidget);
+        expect(find.byTooltip('Weather'), findsOneWidget);
+        expect(find.byTooltip('Lens OCR'), findsNothing);
+        expect(find.byTooltip('Translate'), findsNothing);
+        expect(find.byTooltip('News'), findsNothing);
+
+        await tester.tap(find.byTooltip('Contacts'));
+        await tester.pumpAndSettle();
+        expect(find.text('Bit Tool Cloud: mobile@cliks.in'), findsOneWidget);
+        expect(find.text('Kamesh R'), findsOneWidget);
+
+        await tester.tap(find.byTooltip('Calculator'));
+        await tester.pumpAndSettle();
+        expect(find.byType(BetaCalculator), findsOneWidget);
+        expect(find.text('History (1)'), findsOneWidget);
       },
     );
   });

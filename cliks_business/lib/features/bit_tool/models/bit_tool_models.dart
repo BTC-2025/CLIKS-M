@@ -1,3 +1,26 @@
+double _asDouble(dynamic v, [double fallback = 0.0]) {
+  if (v is num) return v.toDouble();
+  if (v is String) return double.tryParse(v.trim()) ?? fallback;
+  return fallback;
+}
+
+double? _asNullableDouble(dynamic v) {
+  if (v is num) return v.toDouble();
+  if (v is String) return double.tryParse(v.trim());
+  return null;
+}
+
+int _asInt(dynamic v, [int fallback = 0]) {
+  if (v is int) return v;
+  if (v is num) return v.toInt();
+  if (v is String) {
+    return int.tryParse(v.trim()) ??
+        double.tryParse(v.trim())?.toInt() ??
+        fallback;
+  }
+  return fallback;
+}
+
 class BitToolUserProfile {
   final String id;
   final String email;
@@ -62,10 +85,10 @@ class CalculatorSessionItem {
     return CalculatorSessionItem(
       id: '${json['id'] ?? json['_id'] ?? json['contactId'] ?? ''}',
       sessionId: '${json['sessionId'] ?? ''}',
-      sequence: (json['sequence'] as num?)?.toInt() ?? 0,
-      value: (json['value'] as num?)?.toDouble() ?? 0.0,
+      sequence: _asInt(json['sequence']),
+      value: _asDouble(json['value']),
       operator: '${json['operator'] ?? '='}',
-      runningTotal: (json['runningTotal'] as num?)?.toDouble() ?? 0.0,
+      runningTotal: _asDouble(json['runningTotal']),
       label: json['label']?.toString(),
     );
   }
@@ -107,9 +130,9 @@ class CalculatorSession {
       currency: '${json['currency'] ?? 'INR'}',
       applicationName: '${json['applicationName'] ?? 'Cliks Business'}',
       totalAmount:
-          (json['totalAmount'] as num?)?.toDouble() ??
+          _asNullableDouble(json['totalAmount']) ??
           (items.isNotEmpty ? items.last.runningTotal : 0.0),
-      itemCount: (json['itemCount'] as num?)?.toInt() ?? items.length,
+      itemCount: _asInt(json['itemCount'], items.length),
       items: items,
       createdAt:
           DateTime.tryParse('${json['createdAt'] ?? ''}') ?? DateTime.now(),
@@ -147,13 +170,13 @@ class CompareSessionItemModel {
       id: '${json['id'] ?? json['_id'] ?? json['contactId'] ?? ''}',
       sessionId: '${json['sessionId'] ?? ''}',
       description: '${json['description'] ?? ''}',
-      valueA: (json['valueA'] as num?)?.toDouble() ?? 0.0,
-      valueB: (json['valueB'] as num?)?.toDouble() ?? 0.0,
-      qtyA: (json['qtyA'] as num?)?.toDouble() ?? 1.0,
-      qtyB: (json['qtyB'] as num?)?.toDouble() ?? 1.0,
-      discountA: (json['discountA'] as num?)?.toDouble() ?? 0.0,
-      discountB: (json['discountB'] as num?)?.toDouble() ?? 0.0,
-      sequence: (json['sequence'] as num?)?.toInt() ?? 1,
+      valueA: _asDouble(json['valueA']),
+      valueB: _asDouble(json['valueB']),
+      qtyA: _asDouble(json['qtyA'], 1.0),
+      qtyB: _asDouble(json['qtyB'], 1.0),
+      discountA: _asDouble(json['discountA']),
+      discountB: _asDouble(json['discountB']),
+      sequence: _asInt(json['sequence'], 1),
     );
   }
 }
@@ -470,29 +493,23 @@ class WeatherForecastModel {
       dailyList.add(
         DailyWeatherItem(
           date: '${times[i]}',
-          weatherCode: i < codes.length
-              ? ((codes[i] as num?)?.toInt() ?? 0)
-              : 0,
-          maxTemp: i < maxs.length
-              ? ((maxs[i] as num?)?.toDouble() ?? 0.0)
-              : 0.0,
-          minTemp: i < mins.length
-              ? ((mins[i] as num?)?.toDouble() ?? 0.0)
-              : 0.0,
+          weatherCode: i < codes.length ? _asInt(codes[i]) : 0,
+          maxTemp: i < maxs.length ? _asDouble(maxs[i]) : 0.0,
+          minTemp: i < mins.length ? _asDouble(mins[i]) : 0.0,
         ),
       );
     }
 
     return WeatherForecastModel(
       cityName: cityName,
-      latitude: (json['latitude'] as num?)?.toDouble() ?? 0.0,
-      longitude: (json['longitude'] as num?)?.toDouble() ?? 0.0,
+      latitude: _asDouble(json['latitude']),
+      longitude: _asDouble(json['longitude']),
       timezone: '${json['timezone'] ?? 'UTC'}',
-      currentTemp: (current['temperature_2m'] as num?)?.toDouble() ?? 28.0,
-      isDay: (current['is_day'] as num?)?.toInt() != 0,
-      weatherCode: (current['weathercode'] as num?)?.toInt() ?? 0,
-      humidity: (current['relative_humidity_2m'] as num?)?.toDouble() ?? 60.0,
-      windSpeed: (current['wind_speed_10m'] as num?)?.toDouble() ?? 5.0,
+      currentTemp: _asDouble(current['temperature_2m'], 28.0),
+      isDay: _asInt(current['is_day'], 1) != 0,
+      weatherCode: _asInt(current['weathercode'] ?? current['weather_code']),
+      humidity: _asDouble(current['relative_humidity_2m'], 60.0),
+      windSpeed: _asDouble(current['wind_speed_10m'], 5.0),
       daily: dailyList,
       isFallback: false,
     );

@@ -555,15 +555,6 @@ class _ShellLayoutState extends ConsumerState<ShellLayout> {
                 ),
               ),
 
-              // Fixed Bottom Navigation Bar
-              if (!isDesktop && !isOverlay && !isSplitCalculator)
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  child: _buildStylishBottomBar(context, ref, navigation),
-                ),
-
               // macOS and Windows Top-Right Account Dropdown Menu Overlay
               if (isDesktopPlatform &&
                   ref.watch(macosAccountMenuVisibleProvider)) ...[
@@ -607,6 +598,9 @@ class _ShellLayoutState extends ConsumerState<ShellLayout> {
               ],
             ],
           ),
+          bottomNavigationBar: (!isDesktop && !isOverlay && !isSplitCalculator)
+              ? _buildStylishBottomBar(context, ref, navigation)
+              : null,
           drawer: (isDesktop || navigation.currentModule == AppModule.profile)
               ? null
               : const Drawer(child: Sidebar()),
@@ -879,66 +873,73 @@ class _ShellLayoutState extends ConsumerState<ShellLayout> {
     final screenWidth = MediaQuery.of(context).size.width;
     final isCompact = screenWidth < 700;
     // Elevate floating tabs slightly above the system footer / navigation bar area
-    final double bottomPadding = bottomInset > 0 ? bottomInset + 12.0 : 18.0;
+    final double bottomPadding = bottomInset > 0 ? bottomInset + 8.0 : 12.0;
     return Container(
-      color: Colors.transparent,
-      padding: EdgeInsets.only(bottom: bottomPadding),
-      alignment: Alignment.bottomCenter,
-      child: Container(
-        constraints: BoxConstraints(maxWidth: isCompact ? 330 : 440),
-        margin: EdgeInsets.symmetric(horizontal: isCompact ? 24 : 32),
-        padding: EdgeInsets.symmetric(
-          vertical: isCompact ? 8 : 10,
-          horizontal: isCompact ? 8 : 12,
-        ),
-        decoration: BoxDecoration(
-          color: AppColors.cardBackground,
-          borderRadius: BorderRadius.circular(36),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.10),
-              blurRadius: 18,
-              offset: const Offset(0, 6),
+      color: const Color(0xFFF8FAFC),
+      padding: EdgeInsets.fromLTRB(0, 6, 0, bottomPadding),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(
+            child: Container(
+              constraints: BoxConstraints(maxWidth: isCompact ? 330 : 440),
+              margin: EdgeInsets.symmetric(horizontal: isCompact ? 20 : 32),
+              padding: EdgeInsets.symmetric(
+                vertical: isCompact ? 8 : 10,
+                horizontal: isCompact ? 8 : 12,
+              ),
+              decoration: BoxDecoration(
+                color: AppColors.cardBackground,
+                borderRadius: BorderRadius.circular(36),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.10),
+                    blurRadius: 18,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: [
+                  _buildBottomTab(
+                    ref,
+                    navigation,
+                    AppModule.books,
+                    LucideIcons.bookOpen,
+                    'Books',
+                    isCompact,
+                  ),
+                  _buildBottomTab(
+                    ref,
+                    navigation,
+                    AppModule.payments,
+                    LucideIcons.wallet,
+                    'Payments',
+                    isCompact,
+                  ),
+                  _buildBottomTab(
+                    ref,
+                    navigation,
+                    AppModule.social,
+                    LucideIcons.messageCircle,
+                    'Social',
+                    isCompact,
+                  ),
+                  _buildBottomTab(
+                    ref,
+                    navigation,
+                    AppModule.profile,
+                    LucideIcons.user,
+                    'Profile',
+                    isCompact,
+                  ),
+                ],
+              ),
             ),
-          ],
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-          children: [
-            _buildBottomTab(
-              ref,
-              navigation,
-              AppModule.books,
-              LucideIcons.bookOpen,
-              'Books',
-              isCompact,
-            ),
-            _buildBottomTab(
-              ref,
-              navigation,
-              AppModule.payments,
-              LucideIcons.wallet,
-              'Payments',
-              isCompact,
-            ),
-            _buildBottomTab(
-              ref,
-              navigation,
-              AppModule.social,
-              LucideIcons.messageCircle,
-              'Social',
-              isCompact,
-            ),
-            _buildBottomTab(
-              ref,
-              navigation,
-              AppModule.profile,
-              LucideIcons.user,
-              'Profile',
-              isCompact,
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

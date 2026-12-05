@@ -288,47 +288,36 @@ class Sidebar extends ConsumerWidget {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 8),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 8,
-                    ),
-                    child: ElevatedButton.icon(
-                      onPressed: () {
-                        final scaffold = Scaffold.maybeOf(context);
-                        if (scaffold != null && scaffold.isDrawerOpen) {
-                          Navigator.pop(context);
-                        }
-                        ref
-                            .read(navigationProvider.notifier)
-                            .setRoute(AppRoute.newInvoice);
-                      },
-                      icon: const Icon(LucideIcons.plus, size: 16),
-                      label: const Text(
-                        'Generate Invoice',
-                        style: TextStyle(fontWeight: FontWeight.bold),
-                      ),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primaryGreen,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                      ),
-                    ),
+                  const SizedBox(height: 4),
+                  _SidebarItem(
+                    icon: LucideIcons.calculator,
+                    label: 'Accounts',
+                    isSelected: navigation.currentRoute == AppRoute.accounting,
+                    onTap: () {
+                      final scaffold = Scaffold.maybeOf(context);
+                      if (scaffold != null && scaffold.isDrawerOpen) {
+                        Navigator.pop(context);
+                      }
+                      ref
+                          .read(navigationProvider.notifier)
+                          .setRoute(AppRoute.accounting);
+                    },
                   ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 4,
-                    ),
-                    child: Divider(
-                      height: 1,
-                      thickness: 1,
-                      color: const Color(0xFF166534).withValues(alpha: 0.18),
-                    ),
+                  _SidebarItem(
+                    icon: LucideIcons.shoppingCart,
+                    label: 'Purchases',
+                    isSelected:
+                        navigation.currentRoute == AppRoute.purchaseDetails ||
+                        navigation.currentRoute == AppRoute.purchase,
+                    onTap: () {
+                      final scaffold = Scaffold.maybeOf(context);
+                      if (scaffold != null && scaffold.isDrawerOpen) {
+                        Navigator.pop(context);
+                      }
+                      ref
+                          .read(navigationProvider.notifier)
+                          .setRoute(AppRoute.purchaseDetails);
+                    },
                   ),
                   _SidebarItem(
                     icon: LucideIcons.banknote,
@@ -342,6 +331,20 @@ class Sidebar extends ConsumerWidget {
                       ref
                           .read(navigationProvider.notifier)
                           .setRoute(AppRoute.income);
+                    },
+                  ),
+                  _SidebarItem(
+                    icon: LucideIcons.trendingDown,
+                    label: 'Expense',
+                    isSelected: navigation.currentRoute == AppRoute.expenses,
+                    onTap: () {
+                      final scaffold = Scaffold.maybeOf(context);
+                      if (scaffold != null && scaffold.isDrawerOpen) {
+                        Navigator.pop(context);
+                      }
+                      ref
+                          .read(navigationProvider.notifier)
+                          .setRoute(AppRoute.expenses);
                     },
                   ),
                   _SidebarItem(

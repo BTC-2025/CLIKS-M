@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/navigation/navigation_provider.dart';
-import '../../../widgets/modals/add_transaction_modal.dart';
 import '../../billing/providers/mobile_pos_header_provider.dart';
 import 'macos_right_utility_rail.dart';
 import 'macos_account_menu_card.dart';
@@ -502,177 +501,173 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (navigation.currentRoute == AppRoute.expenses) ...[
-                _buildExpenseHeaderActionButton(context, ref),
-              ] else ...[
-                if (!_isSearchExpanded) ...[
-                  // FIN PRO capsule tab - small & sleek, only on Dashboard
-                  if (navigation.currentRoute == AppRoute.dashboard) ...[
-                    Material(
-                      color: Colors.transparent,
-                      child: InkWell(
-                        onTap: () {
-                          ref
-                              .read(navigationProvider.notifier)
-                              .setRoute(AppRoute.auditHub);
-                        },
-                        borderRadius: BorderRadius.circular(14),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 7,
-                            vertical: 3.5,
+              if (!_isSearchExpanded) ...[
+                // FIN PRO capsule tab - small & sleek, only on Dashboard
+                if (navigation.currentRoute == AppRoute.dashboard) ...[
+                  Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      onTap: () {
+                        ref
+                            .read(navigationProvider.notifier)
+                            .setRoute(AppRoute.auditHub);
+                      },
+                      borderRadius: BorderRadius.circular(14),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 3.5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.2),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.25),
+                            width: 0.8,
                           ),
-                          decoration: BoxDecoration(
-                            color: Colors.black.withValues(alpha: 0.2),
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.25),
-                              width: 0.8,
+                        ),
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              LucideIcons.landmark,
+                              color: Colors.white,
+                              size: 12,
                             ),
-                          ),
-                          child: const Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                LucideIcons.landmark,
+                            SizedBox(width: 4),
+                            Text(
+                              'FIN PRO',
+                              style: TextStyle(
                                 color: Colors.white,
-                                size: 12,
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 0.2,
                               ),
-                              SizedBox(width: 4),
-                              Text(
-                                'FIN PRO',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w700,
-                                  letterSpacing: 0.2,
-                                ),
-                              ),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
-                    const SizedBox(width: 3),
-                  ],
-                  if (isDesktop) const _PointsChip(),
-                  if (isDesktop) const SizedBox(width: 8),
-                  if (!isDesktop && navigation.currentRoute == AppRoute.pos)
-                    _buildPosMobileHeaderActions(ref)
-                  else
-                    IconButton(
-                      visualDensity: isDesktop
-                          ? VisualDensity.standard
-                          : VisualDensity.compact,
-                      padding: EdgeInsets.all(isDesktop ? 8 : 4),
-                      constraints: isDesktop
-                          ? const BoxConstraints()
-                          : const BoxConstraints(minWidth: 34, minHeight: 34),
-                      icon: Icon(
-                        LucideIcons.search,
-                        color: Colors.white,
-                        size: isDesktop ? 22 : 20,
-                      ),
-                      onPressed: () => setState(() => _isSearchExpanded = true),
-                      tooltip: 'Search',
-                    ),
+                  ),
+                  const SizedBox(width: 3),
                 ],
-                const SizedBox(width: 2),
-                // Notification Button (Hidden on specific Finance/Sales/Inventory pages)
-                if (![
-                  AppRoute.people,
-                  AppRoute.wallet,
-                  AppRoute.transaction,
-                  AppRoute.segregation,
-                  AppRoute.splitCollect,
-                  AppRoute.planner,
-                  AppRoute.accounting,
-                  AppRoute.expenses,
-                  AppRoute.gst,
-                  AppRoute.billing,
-                  AppRoute.simpleBilling,
-                  AppRoute.sales,
-                  AppRoute.customers,
-                  AppRoute.returns,
-                  AppRoute.purchase,
-                  AppRoute.suppliers,
-                  AppRoute.products,
-                  AppRoute.stock,
-                  AppRoute.warehouse,
-                  AppRoute.inventory,
-                  AppRoute.pos,
-                  AppRoute.reports,
-                  AppRoute.marketing,
-                  AppRoute.barcodeGen,
-                  AppRoute.auditHub,
-                  AppRoute.payroll,
-                  AppRoute.allocateEmployeeLoan,
-                  AppRoute.processMonthlyPayroll,
-                  AppRoute.attendance,
-                  AppRoute.manualPunchEntry,
-                  AppRoute.regularizeMissedPunch,
-                  AppRoute.staff,
-                  AppRoute.hr,
-                ].contains(navigation.currentRoute))
-                  PopupMenuButton<String>(
-                    offset: const Offset(0, 48),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
+                if (isDesktop) const _PointsChip(),
+                if (isDesktop) const SizedBox(width: 8),
+                if (!isDesktop && navigation.currentRoute == AppRoute.pos)
+                  _buildPosMobileHeaderActions(ref)
+                else
+                  IconButton(
+                    visualDensity: isDesktop
+                        ? VisualDensity.standard
+                        : VisualDensity.compact,
                     padding: EdgeInsets.all(isDesktop ? 8 : 4),
                     constraints: isDesktop
                         ? const BoxConstraints()
                         : const BoxConstraints(minWidth: 34, minHeight: 34),
-                    icon: Stack(
-                      alignment: Alignment.topRight,
-                      children: [
-                        Icon(
-                          LucideIcons.bell,
-                          color: Colors.white,
-                          size: isDesktop ? 22 : 20,
-                        ),
-                        Positioned(
-                          right: 1,
-                          top: 1,
-                          child: Container(
-                            padding: const EdgeInsets.all(2.5),
-                            decoration: const BoxDecoration(
-                              color: Colors.redAccent,
-                              shape: BoxShape.circle,
-                            ),
-                            constraints: const BoxConstraints(
-                              minWidth: 7,
-                              minHeight: 7,
-                            ),
+                    icon: Icon(
+                      LucideIcons.search,
+                      color: Colors.white,
+                      size: isDesktop ? 22 : 20,
+                    ),
+                    onPressed: () => setState(() => _isSearchExpanded = true),
+                    tooltip: 'Search',
+                  ),
+              ],
+              const SizedBox(width: 2),
+              // Notification Button (Hidden on specific Finance/Sales/Inventory pages)
+              if (![
+                AppRoute.people,
+                AppRoute.wallet,
+                AppRoute.transaction,
+                AppRoute.segregation,
+                AppRoute.splitCollect,
+                AppRoute.planner,
+                AppRoute.accounting,
+                AppRoute.expenses,
+                AppRoute.gst,
+                AppRoute.billing,
+                AppRoute.simpleBilling,
+                AppRoute.sales,
+                AppRoute.customers,
+                AppRoute.returns,
+                AppRoute.purchase,
+                AppRoute.suppliers,
+                AppRoute.products,
+                AppRoute.stock,
+                AppRoute.warehouse,
+                AppRoute.inventory,
+                AppRoute.pos,
+                AppRoute.reports,
+                AppRoute.marketing,
+                AppRoute.barcodeGen,
+                AppRoute.auditHub,
+                AppRoute.payroll,
+                AppRoute.allocateEmployeeLoan,
+                AppRoute.processMonthlyPayroll,
+                AppRoute.attendance,
+                AppRoute.manualPunchEntry,
+                AppRoute.regularizeMissedPunch,
+                AppRoute.staff,
+                AppRoute.hr,
+              ].contains(navigation.currentRoute))
+                PopupMenuButton<String>(
+                  offset: const Offset(0, 48),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  padding: EdgeInsets.all(isDesktop ? 8 : 4),
+                  constraints: isDesktop
+                      ? const BoxConstraints()
+                      : const BoxConstraints(minWidth: 34, minHeight: 34),
+                  icon: Stack(
+                    alignment: Alignment.topRight,
+                    children: [
+                      Icon(
+                        LucideIcons.bell,
+                        color: Colors.white,
+                        size: isDesktop ? 22 : 20,
+                      ),
+                      Positioned(
+                        right: 1,
+                        top: 1,
+                        child: Container(
+                          padding: const EdgeInsets.all(2.5),
+                          decoration: const BoxDecoration(
+                            color: Colors.redAccent,
+                            shape: BoxShape.circle,
+                          ),
+                          constraints: const BoxConstraints(
+                            minWidth: 7,
+                            minHeight: 7,
                           ),
                         ),
-                      ],
-                    ),
-                    itemBuilder: (context) => [
-                      _buildNotificationItem(
-                        title: 'New Invoice Created',
-                        subtitle: 'INV-158091 was saved successfully.',
-                        time: '2 mins ago',
-                        icon: LucideIcons.fileCheck,
-                        iconColor: AppColors.primaryGreen,
-                      ),
-                      _buildNotificationItem(
-                        title: 'Points Updated',
-                        subtitle: 'You collected 500 referral points!',
-                        time: '1 hour ago',
-                        icon: LucideIcons.sparkles,
-                        iconColor: const Color(0xFFF2C94C),
-                      ),
-                      _buildNotificationItem(
-                        title: 'Backup Successful',
-                        subtitle: 'Cloud reconciliation database synced.',
-                        time: 'Yesterday',
-                        icon: LucideIcons.database,
-                        iconColor: const Color(0xFF2F80ED),
                       ),
                     ],
                   ),
-              ],
+                  itemBuilder: (context) => [
+                    _buildNotificationItem(
+                      title: 'New Invoice Created',
+                      subtitle: 'INV-158091 was saved successfully.',
+                      time: '2 mins ago',
+                      icon: LucideIcons.fileCheck,
+                      iconColor: AppColors.primaryGreen,
+                    ),
+                    _buildNotificationItem(
+                      title: 'Points Updated',
+                      subtitle: 'You collected 500 referral points!',
+                      time: '1 hour ago',
+                      icon: LucideIcons.sparkles,
+                      iconColor: const Color(0xFFF2C94C),
+                    ),
+                    _buildNotificationItem(
+                      title: 'Backup Successful',
+                      subtitle: 'Cloud reconciliation database synced.',
+                      time: 'Yesterday',
+                      icon: LucideIcons.database,
+                      iconColor: const Color(0xFF2F80ED),
+                    ),
+                  ],
+                ),
               const SizedBox(width: 4),
             ],
           ),
@@ -1189,67 +1184,6 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
             fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
             fontSize: 13,
             letterSpacing: 0.2,
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildExpenseHeaderActionButton(BuildContext context, WidgetRef ref) {
-    const String label = 'Add Expense';
-    const IconData icon = LucideIcons.plus;
-    void onTap() {
-      showDialog<void>(
-        context: context,
-        builder: (_) =>
-            const AddTransactionModal(initialType: TransactionType.expense),
-      );
-    }
-
-    return Container(
-      margin: const EdgeInsets.only(right: 12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.15),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(20),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(20),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(3),
-                  decoration: const BoxDecoration(
-                    color: Color(0xFFDCFCE7),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(icon, size: 11, color: const Color(0xFF15803D)),
-                ),
-                const SizedBox(width: 6),
-                Text(
-                  label,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFF15803D),
-                    letterSpacing: -0.2,
-                  ),
-                ),
-              ],
-            ),
           ),
         ),
       ),

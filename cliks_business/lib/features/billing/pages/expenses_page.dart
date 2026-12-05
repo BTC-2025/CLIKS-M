@@ -136,27 +136,6 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      floatingActionButton: isMobile
-          ? Padding(
-              padding: const EdgeInsets.only(bottom: 24),
-              child: FloatingActionButton.extended(
-                heroTag: 'mobile_expenses_record_fab',
-                onPressed: _openAddExpenseModal,
-                backgroundColor: const Color(0xFF166534),
-                foregroundColor: Colors.white,
-                elevation: 4,
-                icon: const Icon(LucideIcons.plus, size: 16),
-                label: const Text(
-                  'Add Expense',
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 0.1,
-                  ),
-                ),
-              ),
-            )
-          : null,
       body: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

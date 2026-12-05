@@ -37,9 +37,11 @@ class _ReferralPageState extends State<ReferralPage> {
           children: [
             const Icon(LucideIcons.check, color: Colors.white, size: 16),
             const SizedBox(width: 8),
-            Text(
-              isCode ? 'Referral code copied to clipboard!' : 'Referral link copied to clipboard!',
-              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+            Expanded(
+              child: Text(
+                isCode ? 'Referral code copied to clipboard!' : 'Referral link copied to clipboard!',
+                style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+              ),
             ),
           ],
         ),
@@ -77,9 +79,11 @@ class _ReferralPageState extends State<ReferralPage> {
           children: [
             Icon(LucideIcons.check, color: Colors.white, size: 16),
             SizedBox(width: 8),
-            Text(
-              'Invitation message copied! Ready to paste & send.',
-              style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+            Expanded(
+              child: Text(
+                'Invitation message copied! Ready to paste & send.',
+                style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+              ),
             ),
           ],
         ),
@@ -101,9 +105,11 @@ class _ReferralPageState extends State<ReferralPage> {
             children: [
               Icon(LucideIcons.sparkles, color: Colors.white, size: 16),
               SizedBox(width: 8),
-              Text(
-                'Referral stats refreshed',
-                style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+              Expanded(
+                child: Text(
+                  'Referral stats refreshed',
+                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                ),
               ),
             ],
           ),

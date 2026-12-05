@@ -409,35 +409,33 @@ class _BetaCalculatorState extends ConsumerState<BetaCalculator> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         // Action Bar Header
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 6,
+          runSpacing: 6,
           children: [
-            Expanded(
-              child: Row(
-                children: [
-                  const Flexible(
-                    child: Text(
-                      'Beta Calc Tape',
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 12,
-                        color: AppColors.secondaryText,
-                      ),
-                      overflow: TextOverflow.ellipsis,
-                    ),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text(
+                  'Beta Calc Tape',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 12,
+                    color: AppColors.secondaryText,
                   ),
-                  if (calcState.isSaving) ...[
-                    const SizedBox(width: 6),
-                    const SizedBox(
-                      width: 10,
-                      height: 10,
-                      child: CircularProgressIndicator(strokeWidth: 1.5),
-                    ),
-                  ],
+                ),
+                if (calcState.isSaving) ...[
+                  const SizedBox(width: 6),
+                  const SizedBox(
+                    width: 10,
+                    height: 10,
+                    child: CircularProgressIndicator(strokeWidth: 1.5),
+                  ),
                 ],
-              ),
+              ],
             ),
-            const SizedBox(width: 6),
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
