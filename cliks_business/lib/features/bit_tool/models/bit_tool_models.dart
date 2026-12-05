@@ -24,7 +24,7 @@ class BitToolUserProfile {
   factory BitToolUserProfile.fromJson(Map<String, dynamic> json) {
     final org = json['organization'];
     return BitToolUserProfile(
-      id: '${json['id'] ?? ''}',
+      id: '${json['id'] ?? json['_id'] ?? json['contactId'] ?? ''}',
       email: '${json['email'] ?? ''}'.replaceAll('<', '').replaceAll('>', ''),
       firstName: '${json['firstName'] ?? ''}',
       lastName: '${json['lastName'] ?? ''}',
@@ -60,7 +60,7 @@ class CalculatorSessionItem {
 
   factory CalculatorSessionItem.fromJson(Map<String, dynamic> json) {
     return CalculatorSessionItem(
-      id: '${json['id'] ?? ''}',
+      id: '${json['id'] ?? json['_id'] ?? json['contactId'] ?? ''}',
       sessionId: '${json['sessionId'] ?? ''}',
       sequence: (json['sequence'] as num?)?.toInt() ?? 0,
       value: (json['value'] as num?)?.toDouble() ?? 0.0,
@@ -101,7 +101,7 @@ class CalculatorSession {
         .map(CalculatorSessionItem.fromJson)
         .toList();
     return CalculatorSession(
-      id: '${json['id'] ?? ''}',
+      id: '${json['id'] ?? json['_id'] ?? json['contactId'] ?? ''}',
       title: '${json['title'] ?? 'Calculated Log'}',
       mode: '${json['mode'] ?? 'business'}',
       currency: '${json['currency'] ?? 'INR'}',
@@ -144,7 +144,7 @@ class CompareSessionItemModel {
 
   factory CompareSessionItemModel.fromJson(Map<String, dynamic> json) {
     return CompareSessionItemModel(
-      id: '${json['id'] ?? ''}',
+      id: '${json['id'] ?? json['_id'] ?? json['contactId'] ?? ''}',
       sessionId: '${json['sessionId'] ?? ''}',
       description: '${json['description'] ?? ''}',
       valueA: (json['valueA'] as num?)?.toDouble() ?? 0.0,
@@ -176,7 +176,7 @@ class CompareSessionModel {
   factory CompareSessionModel.fromJson(Map<String, dynamic> json) {
     final raw = (json['items'] as List?) ?? const [];
     return CompareSessionModel(
-      id: '${json['id'] ?? ''}',
+      id: '${json['id'] ?? json['_id'] ?? json['contactId'] ?? ''}',
       title: '${json['title'] ?? 'Vendor Quote'}',
       mode: '${json['mode'] ?? 'compare'}',
       currency: '${json['currency'] ?? 'INR'}',
@@ -219,7 +219,7 @@ class BitToolCalendarEvent {
     final fallbackDate =
         '${start.year}-${start.month.toString().padLeft(2, '0')}-${start.day.toString().padLeft(2, '0')}';
     return BitToolCalendarEvent(
-      id: '${json['id'] ?? ''}',
+      id: '${json['id'] ?? json['_id'] ?? json['contactId'] ?? ''}',
       title: '${json['title'] ?? ''}',
       description: '${json['description'] ?? ''}',
       startTime: start,
@@ -261,7 +261,7 @@ class BitToolCalendarReminder {
 
   factory BitToolCalendarReminder.fromJson(Map<String, dynamic> json) {
     return BitToolCalendarReminder(
-      id: '${json['id'] ?? ''}',
+      id: '${json['id'] ?? json['_id'] ?? json['contactId'] ?? ''}',
       title: '${json['title'] ?? ''}',
       date: '${json['date'] ?? ''}',
       time: '${json['time'] ?? '10:00 AM'}',
@@ -284,7 +284,7 @@ class BitToolCalendarCategory {
 
   factory BitToolCalendarCategory.fromJson(Map<String, dynamic> json) {
     return BitToolCalendarCategory(
-      id: '${json['id'] ?? ''}',
+      id: '${json['id'] ?? json['_id'] ?? json['contactId'] ?? ''}',
       name: '${json['name'] ?? ''}',
       color: '${json['color'] ?? '#059669'}',
     );
@@ -306,7 +306,7 @@ class BitToolCalendarDateNote {
 
   factory BitToolCalendarDateNote.fromJson(Map<String, dynamic> json) {
     return BitToolCalendarDateNote(
-      id: '${json['id'] ?? ''}',
+      id: '${json['id'] ?? json['_id'] ?? json['contactId'] ?? ''}',
       title: '${json['title'] ?? ''}',
       date: '${json['date'] ?? ''}',
       content: '${json['content'] ?? ''}',
@@ -354,7 +354,7 @@ class BitToolContact {
         .replaceAll('>', '')
         .trim();
     return BitToolContact(
-      id: '${json['id'] ?? ''}',
+      id: '${json['id'] ?? json['_id'] ?? json['contactId'] ?? ''}',
       firstName: fName,
       lastName: lName,
       email: cleanEmail,
@@ -397,7 +397,7 @@ class BitToolNote {
         DateTime.tryParse('${json['createdAt'] ?? ''}') ?? DateTime.now();
     final updated = DateTime.tryParse('${json['updatedAt'] ?? ''}') ?? created;
     return BitToolNote(
-      id: '${json['id'] ?? ''}',
+      id: '${json['id'] ?? json['_id'] ?? json['contactId'] ?? ''}',
       userEmail: '${json['userEmail'] ?? ''}'
           .replaceAll('<', '')
           .replaceAll('>', ''),
@@ -529,7 +529,7 @@ class BitToolNotification {
 
   factory BitToolNotification.fromJson(Map<String, dynamic> json) {
     return BitToolNotification(
-      id: '${json['id'] ?? ''}',
+      id: '${json['id'] ?? json['_id'] ?? json['contactId'] ?? ''}',
       title: '${json['title'] ?? ''}',
       message: '${json['message'] ?? ''}',
       isRead: json['isRead'] == true,

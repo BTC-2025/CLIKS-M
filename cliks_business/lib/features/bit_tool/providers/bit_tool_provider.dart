@@ -251,17 +251,28 @@ class BitToolCalendarNotifier extends StateNotifier<BitToolCalendarState> {
       selectedDate: date,
       clearError: true,
     );
+    List<BitToolCalendarEvent> events = state.monthEvents;
+    List<BitToolCalendarReminder> reminders = state.dayReminders;
+    String? err;
+
     try {
-      final events = await _service.getMonthEvents(date.year, date.month);
-      final reminders = await _service.getReminders(formatYmd(date));
-      state = state.copyWith(
-        isLoading: false,
-        monthEvents: events,
-        dayReminders: reminders,
-      );
+      events = await _service.getMonthEvents(date.year, date.month);
     } catch (e) {
-      state = state.copyWith(isLoading: false, error: e.toString());
+      err = e.toString();
     }
+
+    try {
+      reminders = await _service.getReminders(formatYmd(date));
+    } catch (e) {
+      err = err == null ? e.toString() : '$err | $e';
+    }
+
+    state = state.copyWith(
+      isLoading: false,
+      monthEvents: events,
+      dayReminders: reminders,
+      error: err,
+    );
   }
 
   Future<bool> createEvent({
@@ -389,7 +400,10 @@ class BitToolContactsNotifier extends StateNotifier<BitToolContactsState> {
       while (true) {
         final page = await _service.getAll(offset: offset, limit: limit);
         for (final c in page) {
-          dedup[c.id] = c;
+          final key = c.id.isNotEmpty
+              ? c.id
+              : '${c.email}_${c.fullName}_${dedup.length}';
+          dedup[key] = c;
         }
         if (page.length < limit) break;
         offset += limit;

@@ -135,8 +135,12 @@ class BitToolApiClient {
         final decoded = jsonDecode(trimmed);
         if (decoded is Map<String, dynamic>) {
           final m = decoded['message'] ?? decoded['error'] ?? decoded['msg'];
+          final details = decoded['errors'] ?? decoded['details'];
           if (m != null && m.toString().trim().isNotEmpty) {
             errMsg = m.toString().trim();
+          }
+          if (details != null) {
+            errMsg = '$errMsg ($details)';
           }
         }
       } catch (_) {

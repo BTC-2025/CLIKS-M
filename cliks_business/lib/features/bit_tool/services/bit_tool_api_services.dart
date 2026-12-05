@@ -35,9 +35,21 @@ List<dynamic> _asList(dynamic raw) {
       'notifications',
       'items',
       'results',
+      'rows',
+      'records',
+      'list',
+      'data',
     ]) {
       final nested = unwrapped[key];
       if (nested is List) return nested;
+    }
+    for (final val in unwrapped.values) {
+      if (val is List) return val;
+      if (val is Map<String, dynamic>) {
+        for (final inner in val.values) {
+          if (inner is List) return inner;
+        }
+      }
     }
   }
   return const [];
@@ -217,7 +229,18 @@ class CalendarApiService {
 
   Future<List<BitToolCalendarEvent>> getMonthEvents(int year, int month) async {
     final mm = month.toString().padLeft(2, '0');
-    final res = await _client.get('$_base/events/month?year=$year&month=$mm');
+    dynamic res;
+    try {
+      res = await _client.get('$_base/events/month?year=$year&month=$mm');
+    } on BitToolValidationException {
+      try {
+        res = await _client.get('$_base/events/month?year=$year&month=$month');
+      } on BitToolApiException {
+        res = await _client.get('$_base/events');
+      }
+    } on BitToolNotFoundException {
+      res = await _client.get('$_base/events');
+    }
     return _asList(res)
         .whereType<Map<String, dynamic>>()
         .map(BitToolCalendarEvent.fromJson)
@@ -257,11 +280,31 @@ class CalendarApiService {
   }
 
   Future<List<BitToolCalendarReminder>> getReminders(String dateYmd) async {
-    final res = await _client.get('$_base/reminders?date=$dateYmd');
-    return _asList(res)
-        .whereType<Map<String, dynamic>>()
-        .map(BitToolCalendarReminder.fromJson)
-        .toList();
+    try {
+      final res = await _client.get('$_base/reminders?date=$dateYmd');
+      return _asList(res)
+          .whereType<Map<String, dynamic>>()
+          .map(BitToolCalendarReminder.fromJson)
+          .toList();
+    } on BitToolValidationException {
+      final res = await _client.get('$_base/reminders');
+      final all = _asList(res)
+          .whereType<Map<String, dynamic>>()
+          .map(BitToolCalendarReminder.fromJson)
+          .toList();
+      return all
+          .where((r) => r.date.isEmpty || r.date.startsWith(dateYmd))
+          .toList();
+    } on BitToolNotFoundException {
+      final res = await _client.get('$_base/reminders');
+      final all = _asList(res)
+          .whereType<Map<String, dynamic>>()
+          .map(BitToolCalendarReminder.fromJson)
+          .toList();
+      return all
+          .where((r) => r.date.isEmpty || r.date.startsWith(dateYmd))
+          .toList();
+    }
   }
 
   Future<BitToolCalendarReminder> createReminder({
@@ -366,10 +409,22 @@ class ContactsApiService {
   const ContactsApiService(this._client);
 
   Future<List<BitToolContact>> getAll({int offset = 0, int limit = 100}) async {
-    final res = await _client.get('$_base/get-all?offset=$offset&limit=$limit');
-    return _asList(
-      res,
-    ).whereType<Map<String, dynamic>>().map(BitToolContact.fromJson).toList();
+    try {
+      final res = await _client.get(
+        '$_base/get-all?offset=$offset&limit=$limit',
+      );
+      final parsed = _asList(
+        res,
+      ).whereType<Map<String, dynamic>>().map(BitToolContact.fromJson).toList();
+      if (parsed.isNotEmpty || offset > 0) return parsed;
+      return await getPaginated(page: 1, limit: limit);
+    } on BitToolValidationException {
+      if (offset == 0) return await getPaginated(page: 1, limit: limit);
+      rethrow;
+    } on BitToolNotFoundException {
+      if (offset == 0) return await getPaginated(page: 1, limit: limit);
+      rethrow;
+    }
   }
 
   Future<List<BitToolContact>> getPaginated({
@@ -381,11 +436,9 @@ class ContactsApiService {
     final res = await _client.get(
       '$_base/get?page=$page&limit=$limit&search=$q',
     );
-    final list = (_unwrapData(res) as List?) ?? const [];
-    return list
-        .whereType<Map<String, dynamic>>()
-        .map(BitToolContact.fromJson)
-        .toList();
+    return _asList(
+      res,
+    ).whereType<Map<String, dynamic>>().map(BitToolContact.fromJson).toList();
   }
 
   Future<BitToolContact> getById(String id) async {

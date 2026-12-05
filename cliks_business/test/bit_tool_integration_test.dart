@@ -202,14 +202,15 @@ void main() {
         final mockHttp = MockClient((req) async {
           if (req.method == 'GET' &&
               req.url.path.contains('/contacts/get-all')) {
-            final offset =
-                int.tryParse(req.url.queryParameters['offset'] ?? '0') ?? 0;
-            if (offset == 0) {
-              return http.Response(
-                jsonEncode({
-                  'contacts': [
+            return http.Response(jsonEncode({'contacts': []}), 200);
+          }
+          if (req.method == 'GET' && req.url.path.endsWith('/contacts/get')) {
+            return http.Response(
+              jsonEncode({
+                'data': {
+                  'rows': [
                     {
-                      'id': 'c1',
+                      '_id': 'c1',
                       'firstName': 'Asha',
                       'lastName': 'Rao',
                       'email': 'asha@cliks.in',
@@ -217,11 +218,10 @@ void main() {
                       'role': 'Accountant',
                     },
                   ],
-                }),
-                200,
-              );
-            }
-            return http.Response(jsonEncode({'contacts': []}), 200);
+                },
+              }),
+              200,
+            );
           }
           if (req.method == 'POST' && req.url.path.endsWith('/contacts/add')) {
             addedPayload = jsonDecode(req.body) as Map<String, dynamic>;
@@ -315,6 +315,12 @@ void main() {
             );
           }
           if (req.method == 'GET' && path.endsWith('/reminders')) {
+            if (req.url.queryParameters.containsKey('date')) {
+              return http.Response(
+                jsonEncode({'message': 'Validation Error'}),
+                400,
+              );
+            }
             return http.Response(
               jsonEncode({
                 'reminders': [
@@ -323,6 +329,13 @@ void main() {
                     'title': 'Pay TDS',
                     'date': '2026-12-10',
                     'time': '10:00 AM',
+                    'isCompleted': false,
+                  },
+                  {
+                    'id': 'rem2',
+                    'title': 'Other Day',
+                    'date': '2026-12-15',
+                    'time': '11:00 AM',
                     'isCompleted': false,
                   },
                 ],
