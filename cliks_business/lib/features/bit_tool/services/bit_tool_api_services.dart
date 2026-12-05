@@ -106,14 +106,13 @@ class CalculatorApiService {
     String currency = 'INR',
     String applicationName = 'Cliks Business',
   }) async {
+    const allowedModes = {'normal', 'business', 'scientific', 'compare'};
+    final normalizedMode = allowedModes.contains(mode.toLowerCase())
+        ? mode.toLowerCase()
+        : 'business';
     final res = await _client.post(
       '$_base/sessions',
-      body: {
-        'title': title,
-        'mode': mode,
-        'currency': currency,
-        'applicationName': applicationName,
-      },
+      body: {'title': title, 'mode': normalizedMode, 'currency': currency},
     );
     return CalculatorSession.fromJson(_asMap(_unwrapData(res)));
   }
@@ -247,20 +246,39 @@ class CalendarApiService {
         .toList();
   }
 
+  static final RegExp _guidPattern = RegExp(
+    r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
+  );
+
   Future<BitToolCalendarEvent> createEvent({
     required String title,
     required DateTime startTime,
     required DateTime endTime,
-    String categoryId = 'general',
+    String categoryId = '',
     String description = '',
   }) async {
+    String? resolvedCategoryId = _guidPattern.hasMatch(categoryId.trim())
+        ? categoryId.trim()
+        : null;
+    if (resolvedCategoryId == null) {
+      try {
+        final cats = await getCategories();
+        for (final c in cats) {
+          if (_guidPattern.hasMatch(c.id.trim())) {
+            resolvedCategoryId = c.id.trim();
+            break;
+          }
+        }
+      } catch (_) {}
+    }
+
     final res = await _client.post(
       '$_base/events',
       body: {
         'title': title,
         'startTime': startTime.toIso8601String(),
         'endTime': endTime.toIso8601String(),
-        'categoryId': categoryId,
+        'categoryId': ?resolvedCategoryId,
         'description': description,
       },
     );
@@ -344,8 +362,7 @@ class CalendarApiService {
 
   Future<List<BitToolCalendarCategory>> getCategories() async {
     final res = await _client.get('$_base/categories');
-    final list = (_unwrapData(res) as List?) ?? const [];
-    return list
+    return _asList(res)
         .whereType<Map<String, dynamic>>()
         .map(BitToolCalendarCategory.fromJson)
         .toList();

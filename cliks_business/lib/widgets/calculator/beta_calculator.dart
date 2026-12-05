@@ -345,12 +345,15 @@ class _BetaCalculatorState extends ConsumerState<BetaCalculator> {
         )
         .toList();
 
-    await notifier.saveTapeSession(
+    final saved = await notifier.saveTapeSession(
       title: 'Calculated Log',
-      mode: _activeMode,
+      mode: 'business',
       currency: _isUsdMode ? 'USD' : 'INR',
       items: tapeItems,
     );
+    if (saved != null && mounted) {
+      setState(() => _showHistoryList = true);
+    }
   }
 
   void _restoreRemoteSession(CalculatorSession session) {

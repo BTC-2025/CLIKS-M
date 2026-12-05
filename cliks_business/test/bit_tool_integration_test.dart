@@ -111,6 +111,12 @@ void main() {
             );
           }
           if (req.method == 'POST' && req.url.path.endsWith('/sessions')) {
+            final body = jsonDecode(req.body) as Map<String, dynamic>;
+            expect(body.containsKey('applicationName'), isFalse);
+            expect(
+              const ['normal', 'business', 'scientific', 'compare'],
+              contains(body['mode']),
+            );
             return http.Response(
               jsonEncode({
                 'data': {
@@ -301,6 +307,8 @@ void main() {
             );
           }
           if (req.method == 'POST' && path.endsWith('/events')) {
+            final body = jsonDecode(req.body) as Map<String, dynamic>;
+            expect(body['categoryId'], isNot('general'));
             return http.Response(
               jsonEncode({
                 'event': {
